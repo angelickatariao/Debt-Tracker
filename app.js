@@ -8,54 +8,120 @@ let accounts = [];
 let openId = null;    // account shown on the details screen
 let editingId = null; // account being edited, or null when adding
 
-// ---------- Database (IndexedDB, on this device only) ----------
+// ---------- Database (Firebase: synced, with a copy on this device) ----------
 
-let db;
+// These settings are meant to be public. The database rules protect the data.
+const firebaseConfig = {
+  apiKey: 'AIzaSyBlzU9NnHpsZs8Mn--qb3z3eNP4GO70U4U',
+  authDomain: 'debt-tracker-65b1d.firebaseapp.com',
+  projectId: 'debt-tracker-65b1d',
+  storageBucket: 'debt-tracker-65b1d.firebasestorage.app',
+  messagingSenderId: '276541945825',
+  appId: '1:276541945825:web:37f1d53e6ad46908ee04a0'
+};
+// Keep this version the same as the one in sw.js.
+const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 
-function openDatabase() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('debt-tracker', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('accounts', { keyPath: 'id' });
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+let fb;               // Firebase functions, plus our auth and db
+let user;             // undefined while checking, null when signed out
+let loaded = false;   // true once the accounts have arrived
+let stopListening = null;
+
+async function loadFirebase() {
+  const [app, auth, store] = await Promise.all(['app', 'auth', 'firestore'].map(name => import(SDK + name + '.js')));
+  const instance = app.initializeApp(firebaseConfig);
+  const db = store.initializeFirestore(instance, {
+    localCache: store.persistentLocalCache({ tabManager: store.persistentMultipleTabManager() })
   });
+  return { ...auth, ...store, auth: auth.getAuth(instance), db };
 }
 
-function readAll() {
-  return new Promise((resolve, reject) => {
-    const request = db.transaction('accounts').objectStore('accounts').getAll();
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
+const accountsRef = () => fb.collection(fb.db, 'users', user.uid, 'accounts');
+const accountRef = id => fb.doc(fb.db, 'users', user.uid, 'accounts', id);
 
-// Runs a change, waits until it is safely stored, then refreshes the screen.
-async function save(change) {
-  try {
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction('accounts', 'readwrite');
-      tx.oncomplete = resolve;
-      tx.onerror = tx.onabort = () => reject(tx.error);
-      change(tx.objectStore('accounts'));
-    });
-    accounts = await readAll();
-  } catch (error) {
+// Changes show at once and are sent when there is a connection, so this does
+// not wait for the server. Firebase undoes a change that the server refuses.
+function save(change) {
+  const failed = error => {
     console.error(error);
-    alert('This change could not be saved. Close the app, open it again and retry.');
+    alert('This change could not be saved. Check that you are signed in, then retry.');
+  };
+  try {
+    change().catch(failed);
+  } catch (error) {
+    failed(error);
     return false;
   }
-  render();
   return true;
 }
 
-const saveAccount = account => save(store => store.put(account));
+const saveAccount = account => save(() => fb.setDoc(accountRef(account.id), account));
+// Changes only the named fields, so two devices don't overwrite each other.
+const updateAccount = (id, changes) => save(() => fb.updateDoc(accountRef(id), changes));
+
+// Deletes and writes many accounts, in groups because Firestore limits each one.
+function writeMany(remove, put) {
+  const changes = [
+    ...remove.map(id => batch => batch.delete(accountRef(id))),
+    ...put.map(a => batch => batch.set(accountRef(a.id), a))
+  ];
+  const commits = [];
+  for (let i = 0; i < changes.length; i += 400) {
+    const batch = fb.writeBatch(fb.db);
+    changes.slice(i, i + 400).forEach(change => change(batch));
+    commits.push(batch.commit());
+  }
+  return Promise.all(commits);
+}
+
+// Debts saved by the earlier version of this app, before sign-in existed.
+function readOldAccounts() {
+  return new Promise(resolve => {
+    const request = indexedDB.open('debt-tracker', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('accounts', { keyPath: 'id' });
+    request.onerror = () => resolve([]);
+    request.onsuccess = () => {
+      const all = request.result.transaction('accounts').objectStore('accounts').getAll();
+      all.onsuccess = () => resolve(all.result);
+      all.onerror = () => resolve([]);
+    };
+  });
+}
+
+// Offers to copy those debts to the signed-in user, once per device.
+async function moveOldAccounts() {
+  if (localStorage.getItem('moved')) return;
+  const old = (await readOldAccounts()).filter(a => isAccount(a) && !findAccount(a.id));
+  if (!old.length) return;
+  if (!confirm('This device has ' + plural(old.length, 'account') + ' saved from before. Add to ' + user.email + '?')) return;
+  if (save(() => writeMany([], old))) localStorage.setItem('moved', 'yes');
+}
+
+function listen() {
+  let checkedOld = false;
+  stopListening = fb.onSnapshot(accountsRef(), { includeMetadataChanges: true }, snapshot => {
+    accounts = snapshot.docs.map(d => d.data()).filter(isAccount);
+    const fromServer = !snapshot.metadata.fromCache;
+    loaded = loaded || fromServer || accounts.length > 0;
+    render();
+    // Wait for the server's list, so debts are not copied twice.
+    if (fromServer && !checkedOld) {
+      checkedOld = true;
+      moveOldAccounts();
+    }
+  }, error => {
+    console.error(error);
+    showMessage('Your debts couldn’t be loaded', 'Check your connection and the database rules, then reopen the app.',
+      button('Sign out', 'btn', signOutNow));
+  });
+}
 
 // ---------- Calculations ----------
 
 const sum = numbers => numbers.reduce((a, b) => a + b, 0);
 const total = a => a.monthly * a.months;
 const paid = a => sum(a.payments.map(p => p.amount));
-const remaining = a => total(a) - paid(a);
+const remaining = a => Math.max(0, total(a) - paid(a)); // two devices could both pay the same month
 const findAccount = id => accounts.find(a => a.id === id);
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
@@ -140,10 +206,87 @@ function dueText(due) {
 
 let renderedOn = null; // date the screen was last drawn, or null before the first time
 
+function showMessage(title, text, ...extra) {
+  $('#app').replaceChildren(el('div', { class: 'empty' },
+    el('p', { class: 'name' }, title), el('p', { class: 'muted' }, text), ...extra));
+}
+
 function render() {
+  if (user === undefined) return showMessage('Loading…', '');
+  if (!user) return $('#app').replaceChildren(signInScreen());
+  if (!loaded) {
+    return showMessage('Loading your debts…', 'If this stays, check your internet connection.',
+      button('Sign out', 'btn', signOutNow));
+  }
   const account = openId && findAccount(openId);
   $('#app').replaceChildren(...(account ? detailsScreen(account) : homeScreen()));
   renderedOn = today();
+}
+
+// ---------- Sign in ----------
+
+const authProblems = {
+  'auth/invalid-email': 'Enter a valid email address.',
+  'auth/missing-password': 'Enter your password.',
+  'auth/invalid-credential': 'Wrong email or password.',
+  'auth/email-already-in-use': 'That email already has an account. Tap Sign in.',
+  'auth/weak-password': 'Use a password with at least 6 characters.',
+  'auth/too-many-requests': 'Too many tries. Wait a while and try again.',
+  'auth/network-request-failed': 'No internet connection.',
+  'auth/admin-restricted-operation': 'Creating new accounts is turned off.'
+};
+
+function signInScreen() {
+  const email = el('input', { name: 'email', type: 'email', autocomplete: 'username' });
+  const password = el('input', { name: 'password', type: 'password', autocomplete: 'current-password' });
+  const message = el('p', { class: 'error', role: 'alert' });
+  let busy = false;
+  const attempt = async action => {
+    if (busy) return;
+    busy = true;
+    message.textContent = '';
+    try {
+      await action(email.value.trim());
+    } catch (error) {
+      console.error(error.code || error);
+      message.textContent = authProblems[error.code] || 'That didn’t work. Please try again.';
+    }
+    busy = false;
+  };
+  const withPassword = method => attempt(address => fb[method](fb.auth, address, password.value));
+  const submit = event => { event.preventDefault(); withPassword('signInWithEmailAndPassword'); };
+
+  return el('form', { class: 'card', noValidate: true, onsubmit: submit },
+    el('h1', {}, 'Debt Tracker'),
+    el('p', { class: 'muted' }, 'Sign in to see your debts on any device.'),
+    el('label', { class: 'field' }, 'Email', email),
+    el('label', { class: 'field' }, 'Password', password),
+    message,
+    el('div', { class: 'stack' },
+      el('button', { type: 'submit', class: 'btn primary' }, 'Sign in'),
+      button('Create account', 'btn', () => withPassword('createUserWithEmailAndPassword'))),
+    button('Forgot password?', 'link', () => attempt(async address => {
+      await fb.sendPasswordResetEmail(fb.auth, address);
+      message.textContent = 'If that email has an account, a reset link is on its way.';
+    })));
+}
+
+// Signing out also removes this device's copy, so the next person can't read it.
+async function signOutNow() {
+  const sent = await Promise.race([
+    fb.waitForPendingWrites(fb.db).then(() => true, () => false),
+    new Promise(resolve => setTimeout(resolve, 4000, false))
+  ]);
+  if (!sent && !confirm('Some changes haven’t been uploaded yet and will be lost. Sign out anyway?')) return;
+  if (stopListening) stopListening();
+  try {
+    await fb.signOut(fb.auth);
+    await fb.terminate(fb.db);
+    await fb.clearIndexedDbPersistence(fb.db);
+  } catch (error) {
+    console.error(error); // clearing fails if the app is open in another tab
+  }
+  location.reload();
 }
 
 // The app can stay open for days, so update the due dates when it is reopened.
@@ -181,7 +324,7 @@ function homeScreen() {
       button('Backup', 'link', () => showDialog($('#backup-dialog')))),
     el('div', { class: 'card' },
       el('p', { class: 'muted' }, 'Total debt'),
-      el('p', { class: 'money big' }, money(allTotal - allPaid)),
+      el('p', { class: 'money big' }, money(sum(accounts.map(remaining)))),
       accounts.length ? el('p', { class: 'muted' }, money(allPaid) + ' paid of ' + money(allTotal)) : null,
       accounts.length ? progressBar(allPaid, allTotal) : null,
       accounts.length ? el('div', { class: 'facts' },
@@ -226,7 +369,7 @@ function detailsScreen(account) {
     next ? el('div', { class: 'stack' },
       button('Mark ' + formatDate(next.due) + ' as paid (' + money(next.left) + ')', 'btn primary', event => {
         event.currentTarget.disabled = true; // a double tap must not pay two months
-        addPayment(account, next.left, today()).then(saved => { if (!saved) render(); });
+        if (!addPayment(account, next.left, today())) render();
       }),
       button('Pay a different amount', 'btn', () => openPayForm(next.left)),
       button('Add reminders to Calendar', 'btn', () => shareReminders(account)),
@@ -276,17 +419,17 @@ addEventListener('popstate', event => {
 // ---------- Account changes ----------
 
 function addPayment(account, amount, date) {
-  return saveAccount({ ...account, payments: [...account.payments, { id: newId(), amount, date }] });
+  return updateAccount(account.id, { payments: fb.arrayUnion({ id: newId(), amount, date }) });
 }
 
 function removePayment(account, payment) {
   if (!confirm('Remove this payment of ' + money(payment.amount) + '?')) return;
-  saveAccount({ ...account, payments: account.payments.filter(p => p.id !== payment.id) });
+  updateAccount(account.id, { payments: fb.arrayRemove(payment) });
 }
 
-async function deleteAccount(account) {
+function deleteAccount(account) {
   if (!confirm('Delete ' + account.name + ' and its payment history? This can’t be undone.')) return;
-  if (await save(store => store.delete(account.id))) history.back();
+  if (save(() => fb.deleteDoc(accountRef(account.id)))) history.back();
 }
 
 // ---------- Forms ----------
@@ -354,6 +497,7 @@ onSubmit(accountForm, async fields => {
   if (!months) return 'Enter the number of months to pay, from 1 to 999.';
 
   const existing = editingId && findAccount(editingId);
+  if (editingId && !existing) return 'This account was deleted on another device.';
   if (existing) {
     if (monthly * months < paid(existing)) {
       return 'The total can’t be less than the ' + money(paid(existing)) + ' you’ve already paid.';
@@ -363,14 +507,14 @@ onSubmit(accountForm, async fields => {
       if (!confirm('The new monthly amount applies to every month, including past ones. The ' + money(paid(existing)) +
         ' you’ve paid will cover ' + covers(monthly) + ' (now ' + covers(existing.monthly) + '). Save this change?')) return;
     }
-    if (await saveAccount({ ...existing, name, monthly, first, months })) $('#account-dialog').close();
+    if (updateAccount(existing.id, { name, monthly, first, months })) $('#account-dialog').close();
     return;
   }
   if (already === null || already > months) return 'Months already paid must be from 0 to ' + months + '.';
   // Months paid ahead of their due date are recorded as paid today, not in the future.
   const paidOn = due => due > today() ? today() : due;
   const payments = Array.from({ length: already }, (_, i) => ({ id: newId() + i, amount: monthly, date: paidOn(addMonths(first, i)) }));
-  if (await saveAccount({ id: newId(), name, monthly, first, months, payments })) $('#account-dialog').close();
+  if (saveAccount({ id: newId(), name, monthly, first, months, payments })) $('#account-dialog').close();
 });
 
 const payForm = $('#pay-form');
@@ -385,11 +529,12 @@ function openPayForm(amount) {
 onSubmit(payForm, async fields => {
   const account = findAccount(openId);
   const amount = parseMoney(fields.amount.value);
+  if (!account) return 'This account was deleted on another device.';
   if (!amount) return 'Enter the amount you paid, like 2500 or 2,500.50.';
   if (amount > remaining(account)) return 'Only ' + money(remaining(account)) + ' is left on this account.';
   if (!fields.date.value) return 'Choose the date you paid.';
   if (fields.date.value > today()) return 'The date paid can’t be in the future.';
-  if (await addPayment(account, amount, fields.date.value)) $('#pay-dialog').close();
+  if (addPayment(account, amount, fields.date.value)) $('#pay-dialog').close();
 });
 
 // ---------- Files: Calendar reminders and backup ----------
@@ -440,7 +585,7 @@ function isAccount(a) {
   const date = s => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s);
   return !!a && typeof a.id === 'string' && typeof a.name === 'string' && amount(a.monthly) && date(a.first) &&
     Number.isInteger(a.months) && a.months >= 1 && a.months <= 999 && Array.isArray(a.payments) &&
-    a.payments.every(p => p && typeof p.id === 'string' && amount(p.amount) && date(p.date)) && remaining(a) >= 0;
+    a.payments.every(p => p && typeof p.id === 'string' && amount(p.amount) && date(p.date));
 }
 
 $('#export').onclick = () =>
@@ -460,34 +605,45 @@ $('#import-file').onchange = async event => {
     error.textContent = 'That file isn’t a Debt Tracker backup. Nothing was changed.';
     return;
   }
-  if (!confirm('Replace the ' + plural(accounts.length, 'account') + ' on this device with the ' + plural(data.accounts.length, 'account') + ' in this backup?')) return;
-  const saved = await save(store => {
-    store.clear();
-    data.accounts.forEach(a => store.put(a));
-  });
-  if (saved) $('#backup-dialog').close();
+  if (!confirm('Replace the ' + plural(accounts.length, 'account') + ' you have now with the ' + plural(data.accounts.length, 'account') + ' in this backup?')) return;
+  const keep = new Set(data.accounts.map(a => a.id));
+  const remove = accounts.map(a => a.id).filter(id => !keep.has(id));
+  if (save(() => writeMany(remove, data.accounts))) $('#backup-dialog').close();
+};
+
+$('#sign-out').onclick = () => {
+  $('#backup-dialog').close();
+  signOutNow();
 };
 
 // ---------- Start ----------
 
 async function start() {
   history.replaceState(null, '');
-  try {
-    db = await openDatabase();
-    accounts = await readAll();
-  } catch (error) {
-    console.error(error);
-    $('#app').replaceChildren(el('div', { class: 'empty' },
-      el('p', { class: 'name' }, 'Your saved data couldn’t be opened'),
-      el('p', { class: 'muted' }, 'Close the app and open it again. Private browsing can also cause this.')));
-    return;
-  }
   render();
-  // Ask the browser not to clear this data when space runs low.
-  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(console.error);
   }
+  try {
+    fb = await loadFirebase();
+  } catch (error) {
+    console.error(error);
+    showMessage('The app couldn’t start', 'Connect to the internet, then open it again.');
+    return;
+  }
+  fb.onAuthStateChanged(fb.auth, current => {
+    if (stopListening) stopListening();
+    stopListening = null;
+    user = current;
+    accounts = [];
+    loaded = false;
+    openId = null;
+    document.querySelectorAll('dialog[open]').forEach(d => d.close());
+    render();
+    if (user) listen();
+  });
+  // Ask the browser not to clear the saved copy when space runs low.
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 
 const ready = start();

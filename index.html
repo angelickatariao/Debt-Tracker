@@ -65,12 +65,13 @@
   </dialog>
 
   <dialog id="backup-dialog" aria-labelledby="backup-title">
-    <h2 id="backup-title">Backup</h2>
-    <p class="muted">Your accounts are saved only on this device. Save a backup regularly so you can restore them if you lose your phone or delete the app.</p>
+    <h2 id="backup-title">Backup and account</h2>
+    <p class="muted">Your debts are saved to your sign-in and synced between your devices. A backup file is an extra copy.</p>
     <div class="stack">
       <button type="button" class="btn" id="export">Save a backup</button>
       <button type="button" class="btn" id="import">Restore from a backup</button>
       <input type="file" id="import-file" accept=".json,application/json" hidden>
+      <button type="button" class="btn danger" id="sign-out">Sign out</button>
     </div>
     <p class="error" role="alert"></p>
     <div class="actions"><button type="button" class="btn primary" data-close>Done</button></div>
