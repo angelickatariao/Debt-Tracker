@@ -1,6 +1,9 @@
 {
   "hosting": {
     "public": ".",
-    "ignore": ["firebase.json", "**/.*", "**/.*/**","**/node_modules/**", "**/*.log", "package.json"]
+    "ignore": ["firebase.json", "**/.*", "**/.*/**","**/node_modules/**", "**/*.log", "package.json"],
+    "headers": [
+      { "source": "**", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    ]
   }
 }

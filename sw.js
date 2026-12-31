@@ -1,5 +1,5 @@
 // Lets the app open offline. When online, it tries for the newest version first.
-const CACHE = 'debt-tracker-v28';
+const CACHE = 'debt-tracker-v29';
 // Keep this version the same as the one in shared/database.js.
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 const LIBRARIES = ['app', 'auth', 'firestore'].map(name => SDK + name + '.js');
@@ -55,7 +55,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...FILES, ...LIBRARIES])).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...FILES, ...LIBRARIES].map(url => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
@@ -71,7 +71,8 @@ self.addEventListener('fetch', event => {
   if (!request.url.startsWith(self.registration.scope)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const network = fetch(request).then(async response => {
+    // 'no-cache' asks the server for changes, instead of trusting the browser's older copy.
+    const network = fetch(request, { cache: 'no-cache' }).then(async response => {
       if (response.ok) await cache.put(request, response.clone()).catch(console.error);
       return response;
     });
