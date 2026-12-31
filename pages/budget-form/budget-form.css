@@ -1,0 +1,4 @@
+/* Styles used only by budget-form. */
+.month-fields { display: flex; gap: 10px; }
+.month-fields .field { flex: 1; }
+#budget-remove { margin: 10px 0 0; }

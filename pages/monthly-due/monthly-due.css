@@ -1,7 +1,1 @@
-/* Styles used only by monthly-due. */
-.card.filters { display: flex; flex-wrap: wrap; gap: 8px 6px; padding: 12px; }
-.filters .field { flex: 1 1 0; min-width: 0; margin: 0; font-size: 13px; }
-.filters .field.date { flex: 0 0 128px; }
-.filters .datebox input.datetext { padding: 8px 0 8px 6px; }
-.filters .calendar { width: 28px; }
-.filters .field select { padding: 8px 2px; }
+/* monthly-due uses the shared styles and the period filter. Add styles for it here. */

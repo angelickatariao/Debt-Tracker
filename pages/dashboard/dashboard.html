@@ -1,0 +1,40 @@
+<template id="dashboard">
+  <h1 class="dashboard-title">Dashboard</h1>
+  <nav class="menu" aria-label="Sections">
+    <button type="button" class="btn primary" data-part="debts">Debts</button>
+    <button type="button" class="btn primary" data-part="budget">Budget</button>
+  </nav>
+  <div data-part="filter"></div>
+  <div data-part="results"></div>
+  <div class="empty" data-part="empty">
+    <p class="muted" data-part="emptyText"></p>
+  </div>
+</template>
+
+<template id="dashboard-chart">
+  <div class="card">
+    <div class="total">
+      <p class="name" data-part="title"></p>
+      <button type="button" class="eye" data-part="eye">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/>
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M4 4l16 16" data-part="slash"/>
+        </svg>
+      </button>
+    </div>
+    <p class="muted" data-part="subtitle"></p>
+    <svg class="pie" viewBox="-102 -102 204 204" role="img" data-part="pie"></svg>
+    <ul class="legend" data-part="legend"></ul>
+    <p class="late" data-part="short"></p>
+  </div>
+</template>
+
+<template id="legend-row">
+  <li>
+    <span class="swatch" data-part="swatch"></span>
+    <span class="label" data-part="label"></span>
+    <span class="money" data-part="amount"></span>
+    <span class="muted percent" data-part="percent"></span>
+  </li>
+</template>

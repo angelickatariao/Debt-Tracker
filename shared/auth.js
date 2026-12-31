@@ -10,6 +10,7 @@ export async function signOutNow() {
   ]);
   if (!sent && !confirm('Some changes haven’t been uploaded yet and will be lost. Sign out anyway?')) return;
   if (state.stopListening) state.stopListening();
+  if (state.stopBudget) state.stopBudget();
   try {
     await state.fb.signOut(state.fb.auth);
     await state.fb.terminate(state.fb.db);

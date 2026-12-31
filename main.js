@@ -6,6 +6,7 @@ import { loadFirebase } from './shared/database.js';
 import { signOutNow } from './shared/auth.js';
 import { findAccount } from './shared/calculations.js';
 import { listen } from './shared/store.js';
+import { listenBudget } from './shared/budget-store.js';
 import { state, render, onRender } from './shared/state.js';
 import { signInScreen } from './pages/sign-in/sign-in.js';
 import { homeScreen } from './pages/home/home.js';
@@ -13,6 +14,9 @@ import { detailsScreen } from './pages/account-details/account-details.js';
 import { setupAccountForm } from './pages/account-form/account-form.js';
 import { setupPaymentForm } from './pages/payment-form/payment-form.js';
 import { setupBackup } from './pages/backup/backup.js';
+import { dashboardScreen } from './pages/dashboard/dashboard.js';
+import { budgetScreen } from './pages/budget/budget.js';
+import { setupBudgetForm } from './pages/budget-form/budget-form.js';
 
 let renderedOn = null; // date the screen was last drawn, or null before the first time
 
@@ -24,7 +28,7 @@ function draw() {
       button('Sign out', 'btn', signOutNow));
   }
   const account = state.openId && findAccount(state.openId);
-  $('#app').replaceChildren(...(account ? detailsScreen(account) : homeScreen()));
+  $('#app').replaceChildren(...(account ? detailsScreen(account) : state.tab === 'budget' ? budgetScreen() : state.tab === 'debts' ? homeScreen() : dashboardScreen()));
   renderedOn = today();
 }
 
@@ -35,7 +39,8 @@ document.addEventListener('visibilitychange', () => {
 
 addEventListener('popstate', event => {
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
-  state.openId = event.state ? event.state.id : null;
+  state.openId = event.state?.id ?? null;
+  state.tab = event.state?.tab ?? 'dashboard';
   render();
   scrollTo(0, 0);
 });
@@ -52,6 +57,7 @@ async function start() {
   setupAccountForm();
   setupPaymentForm();
   setupBackup();
+  setupBudgetForm();
   document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
   render();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
@@ -67,13 +73,21 @@ async function start() {
   state.fb.onAuthStateChanged(state.fb.auth, current => {
     if (state.stopListening) state.stopListening();
     state.stopListening = null;
+    if (state.stopBudget) state.stopBudget();
+    state.stopBudget = null;
+    state.budget = [];
+    state.budgetStatus = 'loading';
+    state.tab = 'dashboard';
     state.user = current;
     state.accounts = [];
     state.loaded = false;
     state.openId = null;
     document.querySelectorAll('dialog[open]').forEach(d => d.close());
     render();
-    if (state.user) listen();
+    if (state.user) {
+      listen();
+      state.stopBudget = listenBudget();
+    }
   });
   // Ask the browser not to clear the saved copy when space runs low.
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

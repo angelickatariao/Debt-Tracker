@@ -2,11 +2,15 @@
 
 export const state = {
   accounts: [],
+  budget: [],          // income and expenses
+  budgetStatus: 'loading', // then 'ready' or 'error'
+  tab: 'dashboard',    // or 'debts' or 'budget'
   openId: null,        // account shown on the details screen
   fb: null,            // Firebase functions, plus our auth and db
   user: undefined,     // undefined while checking, null when signed out
   loaded: false,       // true once the accounts have arrived
-  stopListening: null
+  stopListening: null,
+  stopBudget: null
 };
 
 let draw = () => {};

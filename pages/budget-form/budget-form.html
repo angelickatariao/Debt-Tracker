@@ -1,0 +1,30 @@
+<dialog id="budget-dialog" aria-labelledby="budget-title">
+  <form id="budget-form" novalidate>
+    <h2 id="budget-title">Add expense</h2>
+    <label class="field">Name
+      <input name="name" maxlength="40" autocomplete="off">
+    </label>
+    <label class="field">Amount (₱)
+      <input name="amount" inputmode="decimal" autocomplete="off" placeholder="2,500.00">
+    </label>
+    <label class="field">How often
+      <select name="often">
+        <option value="every">Every month</option>
+        <option value="once">This month only</option>
+      </select>
+    </label>
+    <div class="month-fields">
+      <label class="field"><span id="budget-month-label">Starting month</span> <select name="month"></select></label>
+      <label class="field">Year <select name="year"></select></label>
+    </div>
+    <p class="muted" id="budget-hint">A change applies from the chosen month onward. Earlier months stay as they were.</p>
+    <p class="error" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+    <div class="stack" id="budget-remove">
+      <button type="button" class="btn danger" id="budget-delete">Delete</button>
+    </div>
+  </form>
+</dialog>

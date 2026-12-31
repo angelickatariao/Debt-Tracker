@@ -1,0 +1,16 @@
+/* Styles used only by dashboard. */
+.dashboard-title { margin-bottom: 14px; }
+.menu { display: grid; gap: 10px; margin-bottom: 20px; }
+.menu .btn { min-height: 56px; font-size: 18px; }
+.pie { display: block; width: min(240px, 100%); margin: 16px auto; }
+.pie path, .pie circle { stroke: var(--card); stroke-width: 2; stroke-linejoin: round; }
+.pie .hole { fill: var(--card); }
+.pie text { text-anchor: middle; fill: var(--text); }
+.pie .hole-label { font-size: 13px; fill: var(--muted); }
+.pie .hole-value { font-weight: 650; }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend .label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.legend .percent { width: 40px; text-align: right; }
+.swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+.legend + .late:not([hidden]) { margin-top: 12px; }

@@ -1,25 +1,17 @@
 <template id="monthly-due">
-  <div class="card filters">
-    <label class="field">Show by
-      <select data-part="mode">
-        <option value="month">Month</option>
-        <option value="range">Dates</option>
-      </select>
-    </label>
-    <label class="field" data-part="monthField">Month <select data-part="month"></select></label>
-    <label class="field" data-part="yearField">Year <select data-part="year"></select></label>
-    <label class="field date" data-part="fromField">Date from <input type="date" data-part="from"></label>
-    <label class="field date" data-part="toField">Date to <input type="date" data-part="to"></label>
-    <label class="field">Status
-      <select data-part="status">
-        <option value="all">All</option>
-        <option value="unpaid">Unpaid</option>
-        <option value="paid">Paid</option>
-      </select>
-    </label>
-  </div>
+  <div data-part="filter"></div>
   <div data-part="search"></div>
   <div data-part="results"></div>
+</template>
+
+<template id="monthly-due-status">
+  <label class="field">Status
+    <select data-part="status">
+      <option value="all">All</option>
+      <option value="unpaid">Unpaid</option>
+      <option value="paid">Paid</option>
+    </select>
+  </label>
 </template>
 
 <template id="monthly-due-results">

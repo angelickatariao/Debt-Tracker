@@ -1,0 +1,15 @@
+<!-- Show by month, or by a range of dates. Used by Monthly due and the dashboard. -->
+<template id="period-filter">
+  <div class="card filters" data-part="card">
+    <label class="field">Show by
+      <select data-part="mode">
+        <option value="month">Month</option>
+        <option value="range">Dates</option>
+      </select>
+    </label>
+    <label class="field" data-part="monthField">Month <select data-part="month"></select></label>
+    <label class="field" data-part="yearField">Year <select data-part="year"></select></label>
+    <label class="field date" data-part="fromField">Date from <input type="date" data-part="from"></label>
+    <label class="field date" data-part="toField">Date to <input type="date" data-part="to"></label>
+  </div>
+</template>

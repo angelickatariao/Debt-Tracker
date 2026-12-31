@@ -7,7 +7,11 @@ const FILES = [
   'pages/account-form/account-form.html',
   'pages/payment-form/payment-form.html',
   'pages/backup/backup.html',
-  'shared/bill-row/bill-row.html'
+  'pages/budget/budget.html',
+  'pages/budget-form/budget-form.html',
+  'pages/dashboard/dashboard.html',
+  'shared/bill-row/bill-row.html',
+  'shared/period-filter/period-filter.html'
 ];
 const ROOT = new URL('../', import.meta.url);
 const templates = new Map();

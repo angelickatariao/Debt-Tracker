@@ -1,10 +1,16 @@
 // Lets the app open offline. When online, it tries for the newest version first.
-const CACHE = 'debt-tracker-v7';
+const CACHE = 'debt-tracker-v20';
 // Keep this version the same as the one in shared/database.js.
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 const LIBRARIES = ['app', 'auth', 'firestore'].map(name => SDK + name + '.js');
 const MAX_WAIT = 3000; // milliseconds to wait for the network before using the saved copy
 const FILES = [
+  'shared/period-filter/period-filter.html', 'shared/period-filter/period-filter.css', 'shared/period-filter/period-filter.js',
+  'shared/budget-calculations.js', 'shared/budget-store.js', 'shared/privacy.js',
+  'shared/back-link.js',
+  'pages/dashboard/dashboard.html', 'pages/dashboard/dashboard.css', 'pages/dashboard/dashboard.js',
+  'pages/budget/budget.html', 'pages/budget/budget.css', 'pages/budget/budget.js',
+  'pages/budget-form/budget-form.html', 'pages/budget-form/budget-form.css', 'pages/budget-form/budget-form.js',
   './', 'index.html', 'manifest.webmanifest', 'Resources/icon-180.png', 'Resources/icon-192.png', 'Resources/icon-512.png',
   'main.js',
   'shared/auth.js',

@@ -1,20 +1,18 @@
-// The dashboard: totals, due soon and the account list.
+// The Debts screen: totals, due soon and the account list.
 import { sum, plural, iso, today, money, formatDate } from '../../shared/format.js';
 import { $, el, showDialog } from '../../shared/ui.js';
 import { view } from '../../shared/views.js';
 import { total, paid, remaining, schedule, unpaid } from '../../shared/calculations.js';
 import { searchBox, nameMatches, clearSearch } from '../../shared/search.js';
 import { openAccount } from '../../shared/navigation.js';
+import { shown, eyeButton } from '../../shared/privacy.js';
+import { backLink } from '../../shared/back-link.js';
 import { billRow } from '../../shared/bill-row/bill-row.js';
 import { openAccountForm } from '../account-form/account-form.js';
 import { monthlyDue } from '../monthly-due/monthly-due.js';
 import { state, render } from '../../shared/state.js';
 
 let panel = null; // what's open on the dashboard: 'accounts', 'due' or nothing
-
-// Remembered on this device, so amounts stay hidden the next time the app is opened.
-let hideTotal = localStorage.getItem('hideTotal') === '1';
-const shown = centavos => (hideTotal ? '₱ ••••••' : money(centavos));
 
 function dueText(due) {
   if (due < today()) return el('span', { class: 'late' }, 'Overdue since ' + formatDate(due));
@@ -90,16 +88,10 @@ export function homeScreen() {
   const allTotal = sum(state.accounts.map(total));
   const any = state.accounts.length > 0;
 
-  const [root, part] = view('dashboard');
+  const [root, part] = view('home');
   part.add.onclick = () => openAccountForm();
 
-  part.slash.style.display = hideTotal ? '' : 'none';
-  part.eye.setAttribute('aria-label', hideTotal ? 'Show amounts' : 'Hide amounts');
-  part.eye.onclick = () => {
-    hideTotal = !hideTotal;
-    localStorage.setItem('hideTotal', hideTotal ? '1' : '0');
-    render();
-  };
+  eyeButton(part.eye, part.slash);
 
   part.balance.textContent = shown(sum(state.accounts.map(remaining)));
   if (any) {
@@ -138,5 +130,5 @@ export function homeScreen() {
   else part.panel.remove();
 
   part.backup.onclick = () => showDialog($('#backup-dialog'));
-  return [root];
+  return [backLink(), root];
 }

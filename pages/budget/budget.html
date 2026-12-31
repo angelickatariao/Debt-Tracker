@@ -1,0 +1,56 @@
+<template id="budget">
+  <div data-part="filter"></div>
+  <div data-part="results"></div>
+</template>
+
+<template id="budget-results">
+  <div class="card" data-part="summary">
+    <div class="total">
+      <p class="muted" data-part="heading"></p>
+      <button type="button" class="eye" data-part="eye">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/>
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M4 4l16 16" data-part="slash"/>
+        </svg>
+      </button>
+    </div>
+    <p class="money big" data-part="left"></p>
+    <progress aria-label="Share of income already spoken for" data-part="progress"></progress>
+    <p class="muted" data-part="note"></p>
+    <p class="muted" data-part="rangeNote">Income and expenses count each month in full.</p>
+    <div class="facts">
+      <div class="line"><span>Income</span><span class="money" data-part="income"></span></div>
+      <div class="line"><span>Debt payments</span><span class="money" data-part="debt"></span></div>
+      <div class="line"><span>Expenses</span><span class="money" data-part="spent"></span></div>
+    </div>
+    <button type="button" class="btn carry" data-part="carry"></button>
+    <p class="muted" data-part="carried"></p>
+  </div>
+  <div class="empty" data-part="empty">
+    <p class="name">No budget yet</p>
+    <p class="muted">Add your salary to see what is left after your debt payments.</p>
+    <button type="button" class="btn primary" data-part="firstIncome">Add income</button>
+  </div>
+  <div class="actions budget-actions" data-part="actions">
+    <button type="button" class="btn" data-part="addIncome">Add income</button>
+    <button type="button" class="btn primary" data-part="addExpense">Add expense</button>
+  </div>
+  <div data-part="sections"></div>
+</template>
+
+<template id="budget-section">
+  <div class="line section"><h2 class="section" data-part="title"></h2><span class="money" data-part="total"></span></div>
+  <ul class="list" data-part="list"></ul>
+</template>
+
+<template id="budget-row">
+  <li>
+    <button type="button" class="row" data-part="open">
+      <span class="line">
+        <span><span class="name" data-part="name"></span><br><span class="muted" data-part="detail"></span></span>
+        <span class="money" data-part="amount"></span>
+      </span>
+    </button>
+  </li>
+</template>
