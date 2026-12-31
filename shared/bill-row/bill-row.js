@@ -1,5 +1,5 @@
 // One bill row, shown under Due soon and Monthly due.
-import { plural, sum, today, money, numericDate } from '../format.js';
+import { plural, sum, today, money, longDate } from '../format.js';
 import { view } from '../views.js';
 import { ask } from '../confirm/confirm.js';
 import { unpaid, findAccount, remaining } from '../calculations.js';
@@ -28,8 +28,9 @@ export function billRow(installment) {
   const [root, part] = view('bill-row');
   part.open.onclick = () => openAccount(installment.account.id);
   part.name.textContent = installment.account.name;
+  part.number.textContent = installment.number + '/' + installment.account.months + ' payment';
   part.amount.textContent = money(installment.account.monthly);
-  part.due.textContent = 'Due ' + numericDate(installment.due);
+  part.due.textContent = longDate(installment.due);
   if (installment.left) part.status.replaceWith(scheduleStatus(installment, installment.account));
   else part.status.remove();
   if (installment.left) part.paid.remove();

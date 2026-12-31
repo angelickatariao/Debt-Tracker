@@ -1,5 +1,5 @@
 // Lets the app open offline. When online, it tries for the newest version first.
-const CACHE = 'debt-tracker-v43';
+const CACHE = 'debt-tracker-v51';
 // Keep this version the same as the one in shared/database.js.
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 const LIBRARIES = ['app', 'auth', 'firestore'].map(name => SDK + name + '.js');

@@ -31,6 +31,9 @@ export function formatDate(date) {
 }
 
 // MM/dd/yyyy, like 01/05/2027
+// Like 'December 05, 2026'.
+export const longDate = date => new Date(date.slice(0, 4), date.slice(5, 7) - 1, date.slice(8, 10))
+  .toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' });
 export const numericDate = date => date.slice(5, 7) + '/' + date.slice(8, 10) + '/' + date.slice(0, 4);
 
 // Reads 1/5/2027 or 01052027. Returns '2027-01-05', or '' if it isn't a real date.

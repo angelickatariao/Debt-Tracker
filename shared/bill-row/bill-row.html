@@ -2,13 +2,16 @@
 <template id="bill-row">
   <li class="due">
     <button type="button" class="row" data-part="open">
-      <span class="line">
-        <span class="name" data-part="name"></span>
-        <span class="money" data-part="amount"></span>
-      </span>
-      <span class="line">
-        <span class="muted" data-part="due"></span>
-        <span data-part="status"></span>
+      <span class="line bill">
+        <span class="column">
+          <span class="name" data-part="name"></span>
+          <span class="muted" data-part="due"></span>
+        </span>
+        <span class="column amounts">
+          <span class="money" data-part="amount"></span>
+          <span class="muted" data-part="number"></span>
+          <span data-part="status"></span>
+        </span>
       </span>
     </button>
     <div class="pay">
