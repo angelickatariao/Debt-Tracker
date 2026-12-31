@@ -1,6 +1,6 @@
 // Pieces used to build the screens.
 
-import { numericDate, parseDate } from './format.js';
+import { numericDate, parseDate, withCommas } from './format.js';
 
 export const $ = (selector, root = document) => root.querySelector(selector);
 export function el(tag, props = {}, ...children) {
@@ -69,4 +69,20 @@ export function onSubmit(form, handler) {
       busy = false;
     }
   };
+}
+
+// An amount box that adds the commas while you type.
+export function moneyBox(input) {
+  input.addEventListener('input', event => {
+    const text = input.value;
+    const formatted = withCommas(text);
+    if (formatted === text) return;
+    // Keep the cursor after the same digit, though commas moved around it.
+    let digits = text.slice(0, input.selectionStart).replace(/[^\d.]/g, '').length;
+    let cursor = 0;
+    while (digits > 0 && cursor < formatted.length) if (formatted[cursor++] !== ',') digits--;
+    if (event.inputType === 'deleteContentForward' && formatted[cursor] === ',') cursor++;
+    input.value = formatted;
+    input.setSelectionRange(cursor, cursor);
+  });
 }

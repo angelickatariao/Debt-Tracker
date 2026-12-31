@@ -3,6 +3,7 @@
 import { newId, plural } from './format.js';
 import { button, showMessage } from './ui.js';
 import { save } from './database.js';
+import { ask } from './confirm/confirm.js';
 import { signOutNow } from './auth.js';
 import { findAccount, isAccount } from './calculations.js';
 import { state, render } from './state.js';
@@ -47,7 +48,8 @@ async function moveOldAccounts() {
   if (localStorage.getItem('moved')) return;
   const old = (await readOldAccounts()).filter(a => isAccount(a) && !findAccount(a.id));
   if (!old.length) return;
-  if (!confirm('This device has ' + plural(old.length, 'account') + ' saved from before. Add to ' + state.user.email + '?')) return;
+  const message = 'This device has ' + plural(old.length, 'account') + ' saved from before. Add to ' + state.user.email + '?';
+  if (!await ask({ title: 'Add saved accounts?', message, action: 'Add' })) return;
   if (save(() => writeMany([], old))) localStorage.setItem('moved', 'yes');
 }
 

@@ -1,0 +1,3 @@
+/* The confirmation dialog. */
+#confirm-message { color: var(--muted); overflow-wrap: anywhere; }
+#confirm-yes.danger { background: var(--late); border-color: var(--late); color: var(--card); }

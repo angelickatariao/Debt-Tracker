@@ -1,6 +1,7 @@
 // Signing out.
 
 import { state } from './state.js';
+import { ask } from './confirm/confirm.js';
 
 // Signing out also removes this device's copy, so the next person can't read it.
 export async function signOutNow() {
@@ -8,7 +9,7 @@ export async function signOutNow() {
     state.fb.waitForPendingWrites(state.fb.db).then(() => true, () => false),
     new Promise(resolve => setTimeout(resolve, 4000, false))
   ]);
-  if (!sent && !confirm('Some changes haven’t been uploaded yet and will be lost. Sign out anyway?')) return;
+  if (!sent && !await ask({ title: 'Sign out anyway?', message: 'Some changes haven’t been uploaded yet and will be lost.', action: 'Sign out', danger: true })) return;
   if (state.stopListening) state.stopListening();
   if (state.stopBudget) state.stopBudget();
   try {

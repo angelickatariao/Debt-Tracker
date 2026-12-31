@@ -55,3 +55,14 @@ export function parseCount(text) {
   const s = text.trim();
   return /^\d{1,3}$/.test(s) ? Number(s) : null;
 }
+
+// Centavos as the text of an amount box, like 2,500.00
+export const amountText = centavos => (centavos / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// Adds the thousands commas to an amount being typed. Anything that isn't
+// a number is left alone, so the form can say what is wrong with it.
+export function withCommas(text) {
+  const plain = text.replace(/[,\s₱]/g, '');
+  if (!/^\d*(\.\d*)?$/.test(plain)) return text;
+  return plain.replace(/^\d+/, whole => whole.replace(/\B(?=(\d{3})+$)/g, ','));
+}

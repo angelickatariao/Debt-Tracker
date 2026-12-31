@@ -1,8 +1,9 @@
 // Adding and editing an account.
-import { newId, plural, today, addMonths, money, numericDate, parseMoney, parseCount } from '../../shared/format.js';
-import { $, dateBox, showDialog, onSubmit } from '../../shared/ui.js';
+import { newId, plural, today, addMonths, money, numericDate, parseMoney, parseCount, amountText } from '../../shared/format.js';
+import { $, dateBox, moneyBox, showDialog, onSubmit } from '../../shared/ui.js';
 import { paid, findAccount } from '../../shared/calculations.js';
 import { saveAccount, updateAccount } from '../../shared/store.js';
+import { ask } from '../../shared/confirm/confirm.js';
 
 let editingId = null; // account being edited, or null when adding
 
@@ -15,7 +16,7 @@ export function openAccountForm(account) {
   $('#already-field').hidden = !!account;
   if (account) {
     fields.name.value = account.name;
-    fields.monthly.value = (account.monthly / 100).toFixed(2);
+    fields.monthly.value = amountText(account.monthly);
     fields.first.value = account.first;
     fields.months.value = account.months;
     fields.note.value = account.note || '';
@@ -40,6 +41,7 @@ export function setupAccountForm() {
   const accountForm = $('#account-form');
   accountForm.oninput = updatePreview;
   dateBox(accountForm.elements.first);
+  moneyBox(accountForm.elements.monthly);
   onSubmit(accountForm, async fields => {
     const name = fields.name.value.trim();
     const monthly = parseMoney(fields.monthly.value);
@@ -60,8 +62,9 @@ export function setupAccountForm() {
       }
       if (monthly !== existing.monthly && paid(existing) > 0) {
         const covers = amount => plural(Math.floor(paid(existing) / amount), 'full month');
-        if (!confirm('The new monthly amount applies to every month, including past ones. The ' + money(paid(existing)) +
-          ' you’ve paid will cover ' + covers(monthly) + ' (now ' + covers(existing.monthly) + '). Save this change?')) return;
+        const message = 'The new monthly amount applies to every month, including past ones. The ' + money(paid(existing)) +
+          ' you’ve paid will cover ' + covers(monthly) + ' (now ' + covers(existing.monthly) + ').';
+        if (!await ask({ title: 'Save this change?', message, action: 'Save' })) return;
       }
       if (updateAccount(existing.id, details)) $('#account-dialog').close();
       return;

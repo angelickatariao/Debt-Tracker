@@ -1,6 +1,7 @@
 // One account: balance, schedule and payments.
 import { today, money, formatDate } from '../../shared/format.js';
 import { view } from '../../shared/views.js';
+import { ask } from '../../shared/confirm/confirm.js';
 import { save } from '../../shared/database.js';
 import { total, paid, remaining, schedule } from '../../shared/calculations.js';
 import { accountRef, updateAccount, addPayment } from '../../shared/store.js';
@@ -70,12 +71,14 @@ export function detailsScreen(account) {
   return [root];
 }
 
-function removePayment(account, payment) {
-  if (!confirm('Remove this payment of ' + money(payment.amount) + '?')) return;
+async function removePayment(account, payment) {
+  const message = 'The ' + money(payment.amount) + ' payment on ' + formatDate(payment.date) + ' will be removed.';
+  if (!await ask({ title: 'Remove payment?', message, action: 'Remove', danger: true })) return;
   updateAccount(account.id, { payments: state.fb.arrayRemove(payment) });
 }
 
-function deleteAccount(account) {
-  if (!confirm('Delete ' + account.name + ' and its payment history? This can’t be undone.')) return;
+async function deleteAccount(account) {
+  const message = account.name + ' and its payment history will be deleted. This can’t be undone.';
+  if (!await ask({ title: 'Delete account?', message, action: 'Delete', danger: true })) return;
   if (save(() => state.fb.deleteDoc(accountRef(account.id)))) history.back();
 }

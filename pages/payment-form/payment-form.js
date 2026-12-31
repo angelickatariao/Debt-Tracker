@@ -1,13 +1,13 @@
 // Recording a payment of any amount.
-import { today, money, parseMoney } from '../../shared/format.js';
-import { $, dateBox, showDialog, onSubmit } from '../../shared/ui.js';
+import { today, money, parseMoney, amountText } from '../../shared/format.js';
+import { $, dateBox, moneyBox, showDialog, onSubmit } from '../../shared/ui.js';
 import { remaining, findAccount } from '../../shared/calculations.js';
 import { addPayment } from '../../shared/store.js';
 import { state } from '../../shared/state.js';
 
 export function openPayForm(amount) {
   const payForm = $('#pay-form');
-  payForm.elements.amount.value = (amount / 100).toFixed(2);
+  payForm.elements.amount.value = amountText(amount);
   payForm.elements.date.max = today();
   payForm.elements.date.value = today();
   payForm.elements.date.sync();
@@ -18,6 +18,7 @@ export function openPayForm(amount) {
 export function setupPaymentForm() {
   const payForm = $('#pay-form');
   dateBox(payForm.elements.date);
+  moneyBox(payForm.elements.amount);
   onSubmit(payForm, async fields => {
     const account = findAccount(state.openId);
     const amount = parseMoney(fields.amount.value);

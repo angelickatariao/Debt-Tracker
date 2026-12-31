@@ -1,6 +1,7 @@
 // Saving and restoring a backup file.
 import { plural, today } from '../../shared/format.js';
 import { $ } from '../../shared/ui.js';
+import { ask } from '../../shared/confirm/confirm.js';
 import { save } from '../../shared/database.js';
 import { isAccount } from '../../shared/calculations.js';
 import { writeMany } from '../../shared/store.js';
@@ -34,8 +35,9 @@ export function setupBackup() {
     }
     // Older backups have no budget, so the current one is kept.
     const withBudget = data.budget !== undefined && state.budgetStatus === 'ready';
-    if (!confirm('Replace the ' + plural(state.accounts.length, 'account') + ' you have now with the ' + plural(data.accounts.length, 'account') + ' in this backup?' +
-      (withBudget ? ' Your budget will be replaced too.' : ' Your budget won’t change.'))) return;
+    const message = 'Replace the ' + plural(state.accounts.length, 'account') + ' you have now with the ' + plural(data.accounts.length, 'account') + ' in this backup.' +
+      (withBudget ? ' Your budget will be replaced too.' : ' Your budget won’t change.');
+    if (!await ask({ title: 'Restore backup?', message, action: 'Restore', danger: true })) return;
     const keep = new Set(data.accounts.map(a => a.id));
     const remove = state.accounts.map(a => a.id).filter(id => !keep.has(id));
     if (!save(() => writeMany(remove, data.accounts))) return;

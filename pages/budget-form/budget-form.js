@@ -1,8 +1,9 @@
 // Adding, editing and deleting one income or expense.
-import { newId, today, parseMoney } from '../../shared/format.js';
-import { $, el, showDialog, onSubmit } from '../../shared/ui.js';
+import { newId, today, parseMoney, amountText } from '../../shared/format.js';
+import { $, el, moneyBox, showDialog, onSubmit } from '../../shared/ui.js';
 import { shiftMonth } from '../../shared/budget-calculations.js';
 import { saveItem, deleteItem, writeItems } from '../../shared/budget-store.js';
+import { ask } from '../../shared/confirm/confirm.js';
 import { state } from '../../shared/state.js';
 
 let editing = null; // { id, kind, viewed } while the form is open; id is null when adding
@@ -43,29 +44,32 @@ export function openBudgetForm(kind, viewed, item, draft) {
 
   const values = { ...item, ...draft };
   if (values.name) fields.name.value = values.name;
-  if (values.amount) fields.amount.value = (values.amount / 100).toFixed(2);
+  if (values.amount) fields.amount.value = amountText(values.amount);
   if (values.every === false) fields.often.value = 'once';
   $('#budget-remove').hidden = !item;
   updateLabels();
   showDialog($('#budget-dialog'));
 }
 
-function removeItem() {
+async function removeItem() {
   const item = findItem(editing.id);
   if (!item) return $('#budget-dialog').close();
   // A monthly item that started earlier is only stopped, so past months keep it.
   if (item.every && editing.viewed > item.month) {
-    if (!confirm('Stop “' + item.name + '” from ' + monthLabel(editing.viewed) + ' onward? Earlier months keep it.')) return;
+    const message = '“' + item.name + '” will stop from ' + monthLabel(editing.viewed) + ' onward. Earlier months keep it.';
+    if (!await ask({ title: 'Stop repeating?', message, action: 'Stop', danger: true })) return;
     if (saveItem({ ...item, end: shiftMonth(editing.viewed, -1) })) $('#budget-dialog').close();
     return;
   }
-  if (!confirm('Delete “' + item.name + '”? This can’t be undone.')) return;
+  const message = '“' + item.name + '” will be deleted. This can’t be undone.';
+  if (!await ask({ title: 'Delete ' + item.kind + '?', message, action: 'Delete', danger: true })) return;
   if (deleteItem(item.id)) $('#budget-dialog').close();
 }
 
 // Runs once, after the HTML has been loaded.
 export function setupBudgetForm() {
   const form = $('#budget-form');
+  moneyBox(form.elements.amount);
   form.elements.often.onchange = updateLabels;
   $('#budget-delete').onclick = removeItem;
 

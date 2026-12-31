@@ -11,6 +11,7 @@ const FILES = [
   'pages/budget-form/budget-form.html',
   'pages/dashboard/dashboard.html',
   'shared/bill-row/bill-row.html',
+  'shared/confirm/confirm.html',
   'shared/period-filter/period-filter.html'
 ];
 const ROOT = new URL('../', import.meta.url);
