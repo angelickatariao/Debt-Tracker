@@ -1,10 +1,13 @@
 // Income and expenses for a month. Amounts are whole centavos.
 // Each item: { id, kind: 'income' | 'expense', name, amount, month: '2027-01', every, end? }
 // `every` repeats it monthly from `month`, up to and including `end` if it has one.
+// An expense can also have `paid`: the months it has been paid for.
 import { sum, addMonths } from './format.js';
 import { schedule } from './calculations.js';
 
 export const shiftMonth = (month, count) => addMonths(month + '-01', count).slice(0, 7);
+
+export const isPaid = (item, month) => !!item.paid?.includes(month);
 
 export const inMonth = (item, month) => item.every
   ? month >= item.month && (!item.end || month <= item.end)
@@ -41,7 +44,7 @@ export function isBudgetItem(i) {
   const month = s => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
   return !!i && typeof i.id === 'string' && (i.kind === 'income' || i.kind === 'expense') && typeof i.name === 'string' &&
     Number.isSafeInteger(i.amount) && i.amount > 0 && month(i.month) && typeof i.every === 'boolean' &&
-    (i.end == null || month(i.end));
+    (i.category == null || typeof i.category === 'string') && (i.end == null || month(i.end)) && (i.paid == null || (Array.isArray(i.paid) && i.paid.every(month)));
 }
 
 // The same totals for a date range. Debt payments are those due between the dates. Income and
@@ -69,3 +72,7 @@ export function budgetBetween(items, accounts, { from, to }) {
   const debt = sum(debts.map(i => i.account.monthly));
   return { incomes, expenses, debts, income, spent, debt, left: income - spent - debt };
 }
+
+// What an expense can be filed under. Older expenses have none and count as Other.
+export const CATEGORIES = ['Food', 'Bills', 'Rent', 'Transport', 'Health', 'Education', 'Shopping', 'Other'];
+export const categoryOf = item => item.category || 'Other';

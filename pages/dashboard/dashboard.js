@@ -1,8 +1,10 @@
 // The first screen: the two sections and a pie chart.
 import { sum, today, money, formatDate } from '../../shared/format.js';
-import { $, showDialog } from '../../shared/ui.js';
+import { $, showDialog, collapsible } from '../../shared/ui.js';
 import { signOutNow } from '../../shared/auth.js';
 import { dueSoon } from '../../shared/due-soon.js';
+import { categoryCard } from './categories.js';
+import { summaryCard } from './summary.js';
 import { view } from '../../shared/views.js';
 import { periodFilter, rangeProblem } from '../../shared/period-filter/period-filter.js';
 import { remaining, schedule } from '../../shared/calculations.js';
@@ -99,6 +101,7 @@ function chartCard(chart, monthly) {
   part.short.textContent = chart.short;
   part.short.hidden = !chart.short;
   eyeButton(part.eye, part.slash);
+  collapsible(part.toggle, part.body, 'closedPie');
 
   if (!total) {
     part.pie.remove();
@@ -162,7 +165,10 @@ export function dashboardScreen() {
       return results.replaceChildren(card);
     }
     const budget = dates ? budgetBetween(state.budget, state.accounts, dates) : budgetFor(state.budget, state.accounts, month);
+    // The six months end with the month picked, or the last month of the date range.
     results.replaceChildren(chartCard(incomeChart(budget), true));
+    if (budget.expenses.length) results.append(categoryCard(budget.expenses));
+    results.append(summaryCard(dates ? dates.to.slice(0, 7) : month));
   };
 
   // The years of every debt payment and budget item, this year and the next.

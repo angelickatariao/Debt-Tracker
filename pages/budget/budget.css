@@ -5,6 +5,9 @@
 .line.section { margin-bottom: 8px; font-size: 16px; }
 .line.section h2 { margin: 0; }
 .short { color: var(--late); }
+button.badge { width: 100%; border: 0; }
+.expense .line { align-items: center; }
+.list + .still { margin: -12px 0 20px; text-align: right; }
 progress.short::-webkit-progress-value { background: var(--late); }
 progress.short::-moz-progress-bar { background: var(--late); }
 .carry { width: 100%; margin-top: 14px; }

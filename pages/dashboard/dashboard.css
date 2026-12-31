@@ -14,3 +14,30 @@
 .legend .percent { width: 40px; text-align: right; }
 .swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
 .legend + .late:not([hidden]) { margin-top: 12px; }
+/* The six month chart. */
+.key { display: flex; gap: 16px; margin-top: 10px; font-size: 14px; }
+.key > span { display: flex; align-items: center; gap: 6px; }
+.swatch.income { background: #6a4ce2; }
+.swatch.spending { background: #f2a600; }
+.bars { display: block; width: 100%; margin: 10px 0; }
+.bars .income { fill: #6a4ce2; }
+.bars .spending { fill: #f2a600; }
+.bars .grid { stroke: var(--line); stroke-width: 1; }
+.bars text { font-size: 10px; fill: var(--muted); }
+.bars .scale { text-anchor: end; }
+.bars .month { text-anchor: middle; }
+.months { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.months th, .months td { padding: 5px 0; text-align: right; border-top: 1px solid var(--line); }
+.months th:first-child { text-align: left; }
+.months thead th { border-top: 0; color: var(--muted); font-weight: 600; }
+.months tbody th { font-weight: 600; }
+/* Titles that open and close a card. The arrow shows which way it is. */
+.collapse { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; margin: -10px 0; padding: 0; background: none; border: 0; font-weight: 600; text-align: left; }
+.collapse::after { content: '▸'; color: var(--muted); font-size: 18px; }
+.collapse[aria-expanded="true"]::after { content: '▾'; }
+.total .collapse + .eye { margin-right: -10px; }
+[data-part="body"]:not([hidden]) { margin-top: 8px; }
+/* Expenses by category. The bar is the share of all expenses. */
+.categories { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.categories .track { display: block; height: 8px; margin-top: 4px; border-radius: 4px; background: var(--line); }
+.categories .fill { display: block; height: 100%; border-radius: 4px; background: #f47230; }

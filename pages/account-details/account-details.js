@@ -3,7 +3,7 @@ import { today, money, formatDate } from '../../shared/format.js';
 import { view } from '../../shared/views.js';
 import { ask } from '../../shared/confirm/confirm.js';
 import { save } from '../../shared/database.js';
-import { total, paid, remaining, schedule } from '../../shared/calculations.js';
+import { total, paid, remaining, schedule, findAccount } from '../../shared/calculations.js';
 import { accountRef, updateAccount, addPayment } from '../../shared/store.js';
 import { scheduleStatus } from '../../shared/schedule-status.js';
 import { state, render } from '../../shared/state.js';
@@ -28,6 +28,15 @@ function paymentRow(account, payment) {
   return root;
 }
 
+async function payMonth(account, month) {
+  const message = 'Record ' + money(month.left) + ' paid today for ' + account.name + ', due ' + formatDate(month.due) + '.';
+  if (!await ask({ title: 'Mark as paid?', message, action: 'Mark as paid' })) return;
+  // It may have been paid or deleted on another device while the question was open.
+  const current = findAccount(account.id);
+  if (!current || remaining(current) < month.left) return render();
+  if (!addPayment(account, month.left, today())) render();
+}
+
 export function detailsScreen(account) {
   const rows = schedule(account);
   const next = rows.find(i => i.left > 0);
@@ -50,10 +59,7 @@ export function detailsScreen(account) {
 
   if (next) {
     part.payNext.textContent = 'Mark ' + formatDate(next.due) + ' as paid (' + money(next.left) + ')';
-    part.payNext.onclick = event => {
-      event.currentTarget.disabled = true; // a double tap must not pay two months
-      if (!addPayment(account, next.left, today())) render();
-    };
+    part.payNext.onclick = () => payMonth(account, next);
     part.payOther.onclick = () => openPayForm(next.left);
     part.reminders.onclick = () => shareReminders(account);
   } else {

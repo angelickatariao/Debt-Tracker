@@ -19,7 +19,7 @@
 <template id="dashboard-chart">
   <div class="card">
     <div class="total">
-      <p class="name" data-part="title"></p>
+      <button type="button" class="collapse" data-part="toggle"><span data-part="title"></span></button>
       <button type="button" class="eye" data-part="eye">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/>
@@ -28,10 +28,12 @@
         </svg>
       </button>
     </div>
+    <div data-part="body">
     <p class="muted" data-part="subtitle"></p>
     <svg class="pie" viewBox="-102 -102 204 204" role="img" data-part="pie"></svg>
     <ul class="legend" data-part="legend"></ul>
     <p class="late" data-part="short"></p>
+    </div>
   </div>
 </template>
 
@@ -41,5 +43,46 @@
     <span class="label" data-part="label"></span>
     <span class="money" data-part="amount"></span>
     <span class="muted percent" data-part="percent"></span>
+  </li>
+</template>
+
+<template id="summary">
+  <div class="card">
+    <div class="total">
+      <button type="button" class="collapse" data-part="toggle"><span>Last 6 months</span></button>
+    </div>
+    <div data-part="body">
+    <p class="muted" data-part="subtitle"></p>
+    <div class="key">
+      <span><span class="swatch income"></span> Income</span>
+      <span><span class="swatch spending"></span> Spending</span>
+    </div>
+    <svg class="bars" viewBox="0 0 320 170" role="img" aria-label="Income and spending for six months. The amounts are listed below." data-part="bars"></svg>
+    <table class="months">
+      <thead><tr><th scope="col">Month</th><th scope="col">Income</th><th scope="col">Spending</th><th scope="col">Left</th></tr></thead>
+      <tbody data-part="rows"></tbody>
+    </table>
+    </div>
+  </div>
+</template>
+
+<template id="categories">
+  <div class="card">
+    <div class="total">
+      <button type="button" class="collapse" data-part="toggle"><span>Expenses by category</span></button>
+    </div>
+    <div data-part="body">
+      <ul class="categories" data-part="rows"></ul>
+    </div>
+  </div>
+</template>
+
+<template id="category-row">
+  <li>
+    <span class="line">
+      <span data-part="name"></span>
+      <span><span class="money" data-part="amount"></span> <span class="muted" data-part="percent"></span></span>
+    </span>
+    <span class="track"><span class="fill" data-part="fill"></span></span>
   </li>
 </template>

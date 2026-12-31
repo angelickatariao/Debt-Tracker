@@ -1,7 +1,7 @@
 // Adding, editing and deleting one income or expense.
 import { newId, today, parseMoney, amountText } from '../../shared/format.js';
 import { $, el, moneyBox, showDialog, onSubmit } from '../../shared/ui.js';
-import { shiftMonth } from '../../shared/budget-calculations.js';
+import { shiftMonth, CATEGORIES, categoryOf } from '../../shared/budget-calculations.js';
 import { saveItem, deleteItem, writeItems } from '../../shared/budget-store.js';
 import { ask } from '../../shared/confirm/confirm.js';
 import { state } from '../../shared/state.js';
@@ -42,6 +42,9 @@ export function openBudgetForm(kind, viewed, item, draft) {
   fields.year.replaceChildren(...Array.from({ length: last - first + 1 }, (_, i) => el('option', { value: String(first + i) }, String(first + i))));
   [fields.year.value, fields.month.value] = viewed.split('-');
 
+  $('#budget-category').hidden = kind !== 'expense';
+  fields.category.replaceChildren(...CATEGORIES.map(c => el('option', { value: c }, c)));
+  fields.category.value = item ? categoryOf(item) : 'Other';
   const values = { ...item, ...draft };
   if (values.name) fields.name.value = values.name;
   if (values.amount) fields.amount.value = amountText(values.amount);
@@ -87,12 +90,22 @@ export function setupBudgetForm() {
     const item = { id: existing ? existing.id : editing.newId || newId(), kind: editing.kind, name, amount, month, every };
     if (every && existing && existing.end && existing.end >= month) item.end = existing.end;
 
+    if (editing.kind === 'expense') item.category = fields.category.value;
+
+    // Saving keeps the months already marked as paid.
+    if (existing?.paid) item.paid = existing.paid;
+
     let saved;
     if (existing && existing.every && month > existing.month) {
       // Keep the old values for the months before the change.
       const before = { ...existing, end: shiftMonth(month, -1) };
       if (existing.end && existing.end < before.end) before.end = existing.end;
-      saved = writeItems([], [before, { ...item, id: newId() }]);
+      const after = { ...item, id: newId() };
+      if (existing.paid) {
+        before.paid = existing.paid.filter(m => m < month);
+        after.paid = existing.paid.filter(m => m >= month);
+      }
+      saved = writeItems([], [before, after]);
     } else {
       saved = saveItem(item);
     }

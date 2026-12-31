@@ -44,15 +44,20 @@
 <template id="budget-section">
   <div class="line section"><h2 class="section" data-part="title"></h2><span class="money" data-part="total"></span></div>
   <ul class="list" data-part="list"></ul>
+  <p class="muted still" data-part="still"></p>
 </template>
 
 <template id="budget-row">
-  <li>
+  <li data-part="item">
     <button type="button" class="row" data-part="open">
       <span class="line">
         <span><span class="name" data-part="name"></span><br><span class="muted" data-part="detail"></span></span>
         <span class="money" data-part="amount"></span>
       </span>
     </button>
+    <div class="pay" data-part="pay">
+      <button type="button" class="badge" data-part="paid">✓ Paid</button>
+      <button type="button" class="btn" data-part="mark">Mark as paid</button>
+    </div>
   </li>
 </template>

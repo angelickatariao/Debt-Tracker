@@ -1,11 +1,13 @@
 // The budget: what is left of one month's income after debts and expenses.
-import { today, money, formatDate, plural } from '../../shared/format.js';
+import { sum, today, money, formatDate, plural } from '../../shared/format.js';
 import { el } from '../../shared/ui.js';
 import { view } from '../../shared/views.js';
 import { periodFilter, rangeProblem } from '../../shared/period-filter/period-filter.js';
-import { budgetFor, budgetBetween, shiftMonth } from '../../shared/budget-calculations.js';
+import { budgetFor, budgetBetween, shiftMonth, isPaid, categoryOf } from '../../shared/budget-calculations.js';
 import { shown, amountsHidden, eyeButton } from '../../shared/privacy.js';
 import { schedule } from '../../shared/calculations.js';
+import { ask } from '../../shared/confirm/confirm.js';
+import { setPaid } from '../../shared/budget-store.js';
 import { openAccount } from '../../shared/navigation.js';
 import { backLink } from '../../shared/back-link.js';
 import { state, render } from '../../shared/state.js';
@@ -22,13 +24,41 @@ function row(name, detail, amount, onclick) {
   part.detail.textContent = detail;
   part.amount.textContent = shown(amount);
   part.open.onclick = onclick;
+  part.pay.remove();
   return root;
 }
 
-function section(title, total, rows, nothing) {
+async function togglePaid(item, month, amount) {
+  const paid = !isPaid(item, month);
+  const what = money(amount) + ' for ' + item.name + ', ' + monthName(month) + ' ' + month.slice(0, 4);
+  const sure = await ask(paid
+    ? { title: 'Mark as paid?', message: 'Record ' + what + ', as paid.', action: 'Mark as paid' }
+    : { title: 'Mark as unpaid?', message: what + ', will show as not paid yet.', action: 'Mark as unpaid' });
+  if (sure && state.budget.some(i => i.id === item.id)) setPaid(item.id, month, paid);
+}
+
+// Expenses of one month get a Mark as paid button beside them.
+function expenseRow(entry) {
+  const { item, amount, month } = entry;
+  const [root, part] = view('budget-row');
+  part.item.classList.add('due', 'expense');
+  part.name.textContent = item.name;
+  part.detail.textContent = categoryOf(item) + ' · ' + (item.every ? 'Every month' : 'This month only');
+  part.amount.textContent = shown(amount);
+  part.open.onclick = () => openBudgetForm(item.kind, month, item);
+  const paid = isPaid(item, month);
+  (paid ? part.mark : part.paid).remove();
+  part.paid.setAttribute('aria-label', item.name + ' is paid. Tap to undo.');
+  part.paid.onclick = part.mark.onclick = () => togglePaid(item, month, amount);
+  return root;
+}
+
+function section(title, total, rows, nothing, still) {
   const [root, part] = view('budget-section');
   part.title.textContent = title;
   part.total.textContent = shown(total);
+  part.still.hidden = !still;
+  part.still.textContent = still || '';
   if (rows.length) part.list.append(...rows);
   else part.list.replaceWith(el('div', { class: 'empty' }, el('p', { class: 'muted' }, nothing)));
   return root;
@@ -38,6 +68,7 @@ function section(title, total, rows, nothing) {
 function itemRow({ item, amount, months, month }) {
   let detail = item.every ? 'Every month' : 'This month only';
   if (dates) detail = item.every ? 'Every month · ' + plural(months, 'month') : 'Once · ' + monthName(month) + ' ' + month.slice(0, 4);
+  if (item.kind === 'expense') detail = categoryOf(item) + ' · ' + detail;
   return row(item.name, detail, amount, () => openBudgetForm(item.kind, month, item));
 }
 
@@ -67,6 +98,12 @@ function note({ income, debt, spent, left }) {
     return amountsHidden() ? 'Your bills are more than your income.' : 'Your bills are ' + money(-left) + ' more than your income.';
   }
   return income ? Math.round((debt + spent) / income * 100) + '% of your income is already spoken for' : 'Nothing to count yet.';
+}
+
+function stillToPay(expenses, month) {
+  if (!expenses.length) return '';
+  const left = sum(expenses.filter(e => !isPaid(e.item, month)).map(e => e.amount));
+  return left ? 'Still to pay: ' + shown(left) : 'All paid';
 }
 
 function results(month) {
@@ -113,7 +150,9 @@ function results(month) {
   part.sections.replaceWith(
     section('Income', budget.income, budget.incomes.map(itemRow), 'No income for ' + when + '.'),
     debts(),
-    section('Expenses', budget.spent, budget.expenses.map(itemRow), 'No expenses for ' + when + '.'));
+    dates
+      ? section('Expenses', budget.spent, budget.expenses.map(itemRow), 'No expenses for ' + when + '.')
+      : section('Expenses', budget.spent, budget.expenses.map(expenseRow), 'No expenses for ' + when + '.', stillToPay(budget.expenses, month)));
   return root;
 }
 

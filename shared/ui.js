@@ -86,3 +86,16 @@ export function moneyBox(input) {
     input.setSelectionRange(cursor, cursor);
   });
 }
+
+// A title that opens and closes what is under it. Each one is remembered on this device.
+export function collapsible(toggle, body, key) {
+  const show = open => {
+    body.hidden = !open;
+    toggle.setAttribute('aria-expanded', open);
+  };
+  show(localStorage.getItem(key) !== '1');
+  toggle.onclick = () => {
+    show(body.hidden);
+    localStorage.setItem(key, body.hidden ? '1' : '0');
+  };
+}

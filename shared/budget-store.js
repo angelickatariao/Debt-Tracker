@@ -7,6 +7,9 @@ const itemsRef = () => state.fb.collection(state.fb.db, 'users', state.user.uid,
 const itemRef = id => state.fb.doc(state.fb.db, 'users', state.user.uid, 'budget', id);
 
 export const saveItem = item => save(() => state.fb.setDoc(itemRef(item.id), item));
+// Changes only the list of paid months, so two devices don't overwrite each other.
+export const setPaid = (id, month, paid) =>
+  save(() => state.fb.updateDoc(itemRef(id), { paid: (paid ? state.fb.arrayUnion : state.fb.arrayRemove)(month) }));
 export const deleteItem = id => save(() => state.fb.deleteDoc(itemRef(id)));
 
 // Writes several items and deletes others, all together or not at all (up to 500).
