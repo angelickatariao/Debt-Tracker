@@ -164,6 +164,18 @@ function formatDate(date) {
   return new Date(y, m - 1, d).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+// MM/dd/yyyy, like 01/05/2027
+const numericDate = date => date.slice(5, 7) + '/' + date.slice(8, 10) + '/' + date.slice(0, 4);
+
+// Reads 1/5/2027 or 01052027. Returns '2027-01-05', or '' if it isn't a real date.
+function parseDate(text) {
+  const match = text.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/) || text.trim().match(/^(\d{2})(\d{2})(\d{4})$/);
+  if (!match) return '';
+  const [month, day, year] = match.slice(1).map(Number);
+  const real = year >= 1900 && month >= 1 && month <= 12 && day >= 1 && day <= new Date(year, month, 0).getDate();
+  return real ? iso(year, month, day) : '';
+}
+
 // Accepts 2500, 2,500 and 2,500.50. Returns centavos, or null if unclear.
 function parseMoney(text) {
   let s = text.replace(/[\s₱]/g, '');
@@ -193,6 +205,31 @@ function el(tag, props = {}, ...children) {
 
 const button = (label, className, onclick) => el('button', { type: 'button', class: className, onclick }, label);
 const line = (left, right, className = '') => el('div', { class: 'line ' + className }, el('span', {}, left), el('span', { class: 'money' }, right));
+
+// A date you can type as MM/dd/yyyy or pick from the calendar. The date input keeps the value;
+// it sits invisibly over the calendar icon, because it can't be told which format to show.
+function dateBox(picker) {
+  const text = el('input', { type: 'text', class: 'datetext', inputMode: 'numeric', autocomplete: 'off', placeholder: 'mm/dd/yyyy', maxLength: 10 });
+  const box = el('span', { class: 'datebox' });
+  if (picker.parentNode) picker.before(box);
+  box.append(text, el('span', { class: 'calendar' }, picker));
+
+  picker.setAttribute('aria-label', 'Open calendar');
+  picker.sync = () => { text.value = picker.value ? numericDate(picker.value) : ''; };
+  picker.sync();
+  picker.addEventListener('input', picker.sync);
+  picker.onclick = () => {
+    try { picker.showPicker(); } catch {} // older browsers open the picker by themselves
+  };
+  text.oninput = event => {
+    // Phone number pads have no "/", so add it while typing.
+    if (!(event.inputType || '').startsWith('delete')) {
+      text.value = text.value.replace(/\/\/+/g, '/').replace(/^(\d\d|\d\d\/\d\d)$/, '$1/');
+    }
+    picker.value = parseDate(text.value);
+  };
+  return box;
+}
 
 function progressBar(done, all) {
   return el('progress', { max: all, value: done, 'aria-label': 'Amount paid' });
@@ -301,8 +338,162 @@ function accountRow(account) {
       el('span', { class: 'name' }, account.name),
       el('span', { class: 'money' }, next.length ? money(remaining(account)) : 'Paid off')),
     next.length
+      ? el('span', { class: 'line' },
+        el('span', { class: 'muted' }, 'Monthly amortization'),
+        el('span', { class: 'muted' }, money(account.monthly)))
+      : null,
+    next.length
       ? el('span', { class: 'line' }, dueText(next[0].due), el('span', { class: 'muted' }, plural(next.length, 'month') + ' left'))
       : el('span', { class: 'muted' }, money(total(account)) + ' paid')));
+}
+
+let panel = null;      // what's open on the dashboard: 'accounts', 'due' or nothing
+let dueMonth = null;   // month picked under Monthly due, like '2027-01'; null means this month
+let dueRange = null;   // { from, to } when Monthly due shows a date range instead
+
+const monthName = number => new Date(2000, number - 1, 1).toLocaleDateString('en-PH', { month: 'short' });
+
+// Payments cover the oldest unpaid month first, so marking a month also pays any before it.
+function payControl(installment) {
+  const { account, number, left } = installment;
+  if (!left) return el('div', { class: 'pay' }, el('span', { class: 'badge' }, '✓ Paid'));
+  return el('div', { class: 'pay' }, button('Mark as paid', 'btn', event => {
+    const owed = unpaid(account).filter(i => i.number <= number);
+    const amount = sum(owed.map(i => i.left));
+    const earlier = owed.length - 1;
+    const also = earlier ? ' This includes ' + plural(earlier, 'earlier unpaid month') + '.' : '';
+    if (!confirm('Record ' + money(amount) + ' paid today for ' + account.name + '?' + also)) return;
+    event.target.disabled = true; // a double tap must not pay twice
+    if (!addPayment(account, amount, today())) render();
+  }));
+}
+
+let search = ''; // text typed in the list's search box
+
+const nameMatches = account => account.name.toLowerCase().includes(search.trim().toLowerCase());
+
+function searchBox(onSearch) {
+  return el('input', {
+    type: 'search', class: 'search', value: search, placeholder: 'Search account name', 'aria-label': 'Search account name',
+    oninput: event => { search = event.target.value; onSearch(); }
+  });
+}
+
+// Only the lists are redrawn while typing, so the search box keeps the cursor.
+function accountLists(active, done) {
+  const results = el('div');
+  const showResults = () => {
+    const found = active.filter(nameMatches);
+    const foundDone = done.filter(nameMatches);
+    results.replaceChildren(
+      ...(found.length ? [el('ul', { class: 'list' }, ...found.map(accountRow))] : []),
+      ...(foundDone.length ? [el('h2', { class: 'section' }, 'Paid off'), el('ul', { class: 'list' }, ...foundDone.map(accountRow))] : []),
+      ...(found.length || foundDone.length ? [] : [el('div', { class: 'empty' }, el('p', { class: 'muted' }, 'No account matches your search.'))]));
+  };
+  showResults();
+  return [searchBox(showResults), results];
+}
+
+let dueStatus = 'unpaid'; // Monthly due filter: 'all', 'unpaid' or 'paid'
+
+function monthlyDue() {
+  const current = today().slice(0, 7);
+  const selected = dueMonth || current;
+  const all = accounts.flatMap(account => schedule(account).map(i => ({ account, ...i })));
+
+  // Every year from the first due date to the last, always including this one.
+  const known = [current, selected, ...all.map(i => i.due)].map(date => Number(date.slice(0, 4)));
+  const lastYear = Math.max(...known);
+  const years = Array.from({ length: lastYear - Math.min(...known) + 1 }, (_, i) => String(lastYear - i)); // newest first
+  const months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
+
+  const [year, month] = selected.split('-');
+  const pick = (y, m) => { dueMonth = y + '-' + m; render(); };
+  const monthSelect = el('select', { onchange: event => pick(year, event.target.value) },
+    ...months.map(m => el('option', { value: m, selected: m === month }, monthName(Number(m)))));
+  const yearSelect = el('select', { onchange: event => pick(event.target.value, month) },
+    ...years.map(y => el('option', { value: y, selected: y === year }, y)));
+  // Only the results are redrawn when a date changes, so typing a date isn't interrupted.
+  const results = el('div');
+  const showResults = () => {
+    const { from, to } = dueRange || {};
+    let problem = null;
+    if (dueRange && !(from && to)) problem = 'Pick both dates.';
+    else if (dueRange && from > to) problem = 'The “From” date is after the “To” date.';
+    const matches = dueRange ? i => i.due >= from && i.due <= to : i => i.due.slice(0, 7) === selected;
+    const empty = dueRange ? 'Nothing is due between these dates.' : 'Nothing is due this month.';
+    const rows = problem ? [] : all.filter(i => matches(i) && nameMatches(i.account) && (dueStatus === 'all' || (dueStatus === 'paid') === !i.left))
+      .sort((a, b) => a.due.localeCompare(b.due) || a.account.name.localeCompare(b.account.name));
+
+    results.replaceChildren(
+      el('div', { class: 'card' },
+        line('Total due', money(sum(rows.map(i => i.account.monthly)))),
+        line('Still to pay', money(sum(rows.map(i => i.left))))),
+      rows.length
+        ? el('ul', { class: 'list' }, ...rows.map(i => el('li', { class: 'due' },
+          el('button', { type: 'button', class: 'row', onclick: () => openAccount(i.account.id) },
+            el('span', { class: 'line' },
+              el('span', { class: 'name' }, i.account.name),
+              el('span', { class: 'money' }, money(i.account.monthly))),
+            el('span', { class: 'line' },
+              el('span', { class: 'muted' }, 'Due ' + numericDate(i.due)),
+              i.left ? scheduleStatus(i, i.account) : null)),
+          payControl(i))))
+        : el('div', { class: 'empty' }, el('p', { class: 'muted' }, problem || (search.trim() || dueStatus !== 'all' ? 'No bill matches your search or filter.' : empty))));
+  };
+
+  // A date range starts out covering the month that was picked.
+  const chooseMode = mode => {
+    const [y, m] = selected.split('-').map(Number);
+    dueRange = mode === 'range' ? { from: selected + '-01', to: iso(y, m, new Date(y, m, 0).getDate()) } : null;
+    render();
+  };
+  const modeSelect = el('select', { onchange: event => chooseMode(event.target.value) },
+    el('option', { value: 'month' }, 'Month'),
+    el('option', { value: 'range', selected: !!dueRange }, 'Dates'));
+  const dateInput = key => {
+    const picker = el('input', { type: 'date', value: dueRange[key] });
+    const box = dateBox(picker);
+    box.oninput = () => { dueRange[key] = picker.value; showResults(); };
+    return box;
+  };
+
+  const statusSelect = el('select', { onchange: event => { dueStatus = event.target.value; showResults(); } },
+    ...[['all', 'All'], ['unpaid', 'Unpaid'], ['paid', 'Paid']].map(([value, label]) => el('option', { value, selected: value === dueStatus }, label)));
+
+  showResults();
+  return [
+    el('div', { class: 'card filters' },
+      el('label', { class: 'field' }, 'Show by', modeSelect),
+      ...(dueRange
+        ? [el('label', { class: 'field date' }, 'Date from', dateInput('from')),
+          el('label', { class: 'field date' }, 'Date to', dateInput('to'))]
+        : [el('label', { class: 'field' }, 'Month', monthSelect),
+          el('label', { class: 'field' }, 'Year', yearSelect)]),
+      el('label', { class: 'field' }, 'Status', statusSelect)),
+    searchBox(showResults),
+    results
+  ];
+}
+
+// Remembered on this device, so amounts stay hidden the next time the app is opened.
+let hideTotal = localStorage.getItem('hideTotal') === '1';
+const shown = centavos => (hideTotal ? '₱ ••••••' : money(centavos));
+
+// Thin line icons: an open eye, or the same eye crossed out while the total is hidden.
+const eyeIcon = hidden => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' +
+  (hidden ? '<path d="M4 4l16 16"/>' : '') + '</svg>';
+
+function eyeButton() {
+  const node = button('', 'eye', () => {
+    hideTotal = !hideTotal;
+    localStorage.setItem('hideTotal', hideTotal ? '1' : '0');
+    render();
+  });
+  node.innerHTML = eyeIcon(hideTotal);
+  node.setAttribute('aria-label', hideTotal ? 'Show amounts' : 'Hide amounts');
+  return node;
 }
 
 function homeScreen() {
@@ -321,29 +512,34 @@ function homeScreen() {
 
   const screen = [
     el('div', { class: 'topbar' }, el('h1', {}, 'My debts'),
-      button('Backup', 'link', () => showDialog($('#backup-dialog')))),
+      button('Add account', 'btn primary', () => openAccountForm())),
     el('div', { class: 'card' },
-      el('p', { class: 'muted' }, 'Total debt'),
-      el('p', { class: 'money big' }, money(sum(accounts.map(remaining)))),
-      accounts.length ? el('p', { class: 'muted' }, money(allPaid) + ' paid of ' + money(allTotal)) : null,
+      el('div', { class: 'total' }, el('p', { class: 'muted' }, 'Total debt'), eyeButton()),
+      el('p', { class: 'money big' }, shown(sum(accounts.map(remaining)))),
+      accounts.length ? el('p', { class: 'muted' }, shown(allPaid) + ' paid of ' + shown(allTotal)) : null,
       accounts.length ? progressBar(allPaid, allTotal) : null,
       accounts.length ? el('div', { class: 'facts' },
-        overdue ? line('Overdue', money(overdue), 'late') : null,
-        line('Total due this month', money(totalThisMonth)),
-        line('Still due this month', money(dueThisMonth)),
+        overdue ? line('Overdue', shown(overdue), 'late') : null,
+        line('Total due this month', shown(totalThisMonth)),
+        line('Still due this month', shown(dueThisMonth)),
         line('Active accounts', String(active.length))) : null)
   ];
-  if (active.length) {
-    screen.push(el('h2', { class: 'section' }, 'Accounts'), el('ul', { class: 'list' }, ...active.map(accountRow)));
-  } else {
+  if (!active.length) {
     screen.push(el('div', { class: 'empty' },
       el('p', { class: 'name' }, done.length ? 'Everything is paid off' : 'No accounts yet'),
       el('p', { class: 'muted' }, 'Tap Add account to start tracking a debt.')));
   }
-  if (done.length) {
-    screen.push(el('h2', { class: 'section' }, 'Paid off'), el('ul', { class: 'list' }, ...done.map(accountRow)));
+  if (accounts.length) {
+    const toggle = (label, name) => {
+      const node = button(label, 'btn', () => { panel = panel === name ? null : name; search = ''; render(); });
+      node.setAttribute('aria-expanded', panel === name);
+      return node;
+    };
+    screen.push(el('div', { class: 'actions tabs' }, toggle('Accounts', 'accounts'), toggle('Monthly due', 'due')));
   }
-  screen.push(el('div', { class: 'bottom' }, button('Add account', 'btn primary', () => openAccountForm())));
+  if (panel === 'due' && accounts.length) screen.push(...monthlyDue());
+  if (panel === 'accounts' && accounts.length) screen.push(...accountLists(active, done));
+  screen.push(el('div', { class: 'stack' }, button('Backup', 'btn', () => showDialog($('#backup-dialog')))));
   return screen;
 }
 
@@ -471,6 +667,7 @@ function openAccountForm(account) {
     fields.first.value = account.first;
     fields.months.value = account.months;
   }
+  fields.first.sync();
   updatePreview();
   showDialog($('#account-dialog'));
 }
@@ -481,9 +678,10 @@ function updatePreview() {
   const months = parseCount(fields.months.value);
   const first = fields.first.value;
   $('#preview-total').textContent = monthly && months ? money(monthly * months) : '–';
-  $('#preview-last').textContent = first && months ? formatDate(addMonths(first, months - 1)) : '–';
+  $('#preview-last').textContent = first && months ? numericDate(addMonths(first, months - 1)) : '–';
 }
 accountForm.oninput = updatePreview;
+dateBox(accountForm.elements.first);
 
 onSubmit(accountForm, async fields => {
   const name = fields.name.value.trim();
@@ -493,7 +691,7 @@ onSubmit(accountForm, async fields => {
   const already = fields.already.value.trim() ? parseCount(fields.already.value) : 0;
   if (!name) return 'Enter an account name.';
   if (!monthly) return 'Enter the monthly amortization, like 2500 or 2,500.50.';
-  if (!first) return 'Choose the first payment date.';
+  if (!first) return 'Enter the first payment date as mm/dd/yyyy.';
   if (!months) return 'Enter the number of months to pay, from 1 to 999.';
 
   const existing = editingId && findAccount(editingId);
@@ -523,8 +721,10 @@ function openPayForm(amount) {
   payForm.elements.amount.value = (amount / 100).toFixed(2);
   payForm.elements.date.max = today();
   payForm.elements.date.value = today();
+  payForm.elements.date.sync();
   showDialog($('#pay-dialog'));
 }
+dateBox(payForm.elements.date);
 
 onSubmit(payForm, async fields => {
   const account = findAccount(openId);
@@ -532,7 +732,7 @@ onSubmit(payForm, async fields => {
   if (!account) return 'This account was deleted on another device.';
   if (!amount) return 'Enter the amount you paid, like 2500 or 2,500.50.';
   if (amount > remaining(account)) return 'Only ' + money(remaining(account)) + ' is left on this account.';
-  if (!fields.date.value) return 'Choose the date you paid.';
+  if (!fields.date.value) return 'Enter the date you paid as mm/dd/yyyy.';
   if (fields.date.value > today()) return 'The date paid can’t be in the future.';
   if (addPayment(account, amount, fields.date.value)) $('#pay-dialog').close();
 });
