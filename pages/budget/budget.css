@@ -1,10 +1,11 @@
 /* Styles used only by budget. */
-.budget-actions { margin: 0 0 20px; }
+/* Each button is as wide as Add account (130px), and shrinks only if the screen is too narrow. */
+.budget-buttons { display: flex; flex: 1; justify-content: flex-end; gap: 6px; }
+.budget-buttons .btn { flex: 0 1 130px; padding: 4px 2px; line-height: 1.2; }
 .line.section { margin-bottom: 8px; font-size: 16px; }
 .line.section h2 { margin: 0; }
 .short { color: var(--late); }
 progress.short::-webkit-progress-value { background: var(--late); }
 progress.short::-moz-progress-bar { background: var(--late); }
-.empty .btn { margin-top: 16px; }
 .carry { width: 100%; margin-top: 14px; }
 .carry + p:not([hidden]) { margin-top: 8px; text-align: center; }

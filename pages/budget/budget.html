@@ -1,4 +1,11 @@
 <template id="budget">
+  <div class="topbar">
+    <h1>My Budget</h1>
+    <div class="budget-buttons">
+    <button type="button" class="btn primary" data-part="addIncome">Add income</button>
+    <button type="button" class="btn primary" data-part="addExpense">Add expense</button>
+    </div>
+  </div>
   <div data-part="filter"></div>
   <div data-part="results"></div>
 </template>
@@ -29,12 +36,7 @@
   </div>
   <div class="empty" data-part="empty">
     <p class="name">No budget yet</p>
-    <p class="muted">Add your salary to see what is left after your debt payments.</p>
-    <button type="button" class="btn primary" data-part="firstIncome">Add income</button>
-  </div>
-  <div class="actions budget-actions" data-part="actions">
-    <button type="button" class="btn" data-part="addIncome">Add income</button>
-    <button type="button" class="btn primary" data-part="addExpense">Add expense</button>
+    <p class="muted">Tap Add income to see what is left after your debt payments.</p>
   </div>
   <div data-part="sections"></div>
 </template>

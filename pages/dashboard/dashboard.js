@@ -1,5 +1,8 @@
 // The first screen: the two sections and a pie chart.
 import { sum, today, money, formatDate } from '../../shared/format.js';
+import { $, showDialog } from '../../shared/ui.js';
+import { signOutNow } from '../../shared/auth.js';
+import { dueSoon } from '../../shared/due-soon.js';
 import { view } from '../../shared/views.js';
 import { periodFilter, rangeProblem } from '../../shared/period-filter/period-filter.js';
 import { remaining, schedule } from '../../shared/calculations.js';
@@ -125,6 +128,10 @@ export function dashboardScreen() {
   const [root, part] = view('dashboard');
   part.debts.onclick = () => openSection('debts');
   part.budget.onclick = () => openSection('budget');
+  part.backup.onclick = () => showDialog($('#backup-dialog'));
+  part.signOut.onclick = signOutNow;
+  if (state.accounts.length) part.due.replaceWith(dueSoon('Overdue and due soon'));
+  else part.due.remove();
 
   // Until some income is entered, there is no period to choose: show how the debt is split.
   const monthly = state.budgetStatus === 'ready' && state.budget.some(i => i.kind === 'income');

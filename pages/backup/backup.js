@@ -1,8 +1,7 @@
-// Saving and restoring a backup file, and signing out.
+// Saving and restoring a backup file.
 import { plural, today } from '../../shared/format.js';
 import { $ } from '../../shared/ui.js';
 import { save } from '../../shared/database.js';
-import { signOutNow } from '../../shared/auth.js';
 import { isAccount } from '../../shared/calculations.js';
 import { writeMany } from '../../shared/store.js';
 import { isBudgetItem } from '../../shared/budget-calculations.js';
@@ -45,10 +44,5 @@ export function setupBackup() {
       if (!writeItems(state.budget.map(i => i.id).filter(id => !kept.has(id)), data.budget)) return;
     }
     $('#backup-dialog').close();
-  };
-
-  $('#sign-out').onclick = () => {
-    $('#backup-dialog').close();
-    signOutNow();
   };
 }

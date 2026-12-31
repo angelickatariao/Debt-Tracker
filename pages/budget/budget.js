@@ -80,17 +80,10 @@ function results(month) {
     budget = { ...one, incomes: one.incomes.map(entry), expenses: one.expenses.map(entry) };
   }
 
-  // In a date range, something new starts in the first month of the range.
-  const add = kind => () => openBudgetForm(kind, dates ? dates.from.slice(0, 7) : month);
-  part.firstIncome.onclick = add('income');
-  part.addIncome.onclick = add('income');
-  part.addExpense.onclick = add('expense');
-
   const when = dates ? 'in this range' : 'this month';
   const debts = () => section('Debt payments', budget.debt, budget.debts.map(debtRow), 'No debt payment is due ' + when + '.');
   if (!state.budget.length) {
     part.summary.remove();
-    part.actions.remove();
     part.sections.replaceWith(debts());
     return root;
   }
@@ -134,6 +127,11 @@ export function budgetScreen() {
 
   const month = picked || today().slice(0, 7);
   const [root, part] = view('budget');
+
+  // In a date range, something new starts in the first month of the range.
+  const add = kind => () => openBudgetForm(kind, dates?.from ? dates.from.slice(0, 7) : month);
+  part.addIncome.onclick = add('income');
+  part.addExpense.onclick = add('expense');
 
   // Only the results are redrawn when a date changes, so typing a date isn't interrupted.
   const box = part.results;

@@ -1,13 +1,13 @@
 // The Debts screen: totals, due soon and the account list.
-import { sum, plural, iso, today, money, formatDate } from '../../shared/format.js';
-import { $, el, showDialog } from '../../shared/ui.js';
+import { sum, plural, today, money, formatDate } from '../../shared/format.js';
+import { el } from '../../shared/ui.js';
 import { view } from '../../shared/views.js';
 import { total, paid, remaining, schedule, unpaid } from '../../shared/calculations.js';
 import { searchBox, nameMatches, clearSearch } from '../../shared/search.js';
 import { openAccount } from '../../shared/navigation.js';
 import { shown, eyeButton } from '../../shared/privacy.js';
 import { backLink } from '../../shared/back-link.js';
-import { billRow } from '../../shared/bill-row/bill-row.js';
+import { dueSoon } from '../../shared/due-soon.js';
 import { openAccountForm } from '../account-form/account-form.js';
 import { monthlyDue } from '../monthly-due/monthly-due.js';
 import { state, render } from '../../shared/state.js';
@@ -56,23 +56,6 @@ function accountLists(active, done) {
   return root;
 }
 
-// Unpaid bills that are overdue or due within the next 7 days.
-function dueSoon() {
-  const [y, m, d] = today().split('-').map(Number);
-  const end = new Date(y, m - 1, d + 7);
-  const last = iso(end.getFullYear(), end.getMonth() + 1, end.getDate());
-  const rows = state.accounts.flatMap(account => unpaid(account).filter(i => i.due <= last).map(i => ({ account, ...i })))
-    .sort((a, b) => a.due.localeCompare(b.due) || a.account.name.localeCompare(b.account.name));
-  const [root, part] = view('due-soon');
-  if (rows.length) {
-    part.list.append(...rows.map(billRow));
-    part.none.remove();
-  } else {
-    part.list.remove();
-  }
-  return root;
-}
-
 export function homeScreen() {
   const active = state.accounts.filter(a => remaining(a) > 0)
     .sort((a, b) => unpaid(a)[0].due.localeCompare(unpaid(b)[0].due) || a.name.localeCompare(b.name));
@@ -111,7 +94,7 @@ export function homeScreen() {
 
   if (active.length) {
     part.empty.remove();
-    part.dueSoon.replaceWith(dueSoon());
+    part.dueSoon.replaceWith(dueSoon('Due soon'));
   } else {
     part.emptyTitle.textContent = done.length ? 'Everything is paid off' : 'No accounts yet';
     part.dueSoon.remove();
@@ -129,6 +112,5 @@ export function homeScreen() {
   else if (panel === 'accounts' && any) part.panel.replaceWith(accountLists(active, done));
   else part.panel.remove();
 
-  part.backup.onclick = () => showDialog($('#backup-dialog'));
   return [backLink(), root];
 }
