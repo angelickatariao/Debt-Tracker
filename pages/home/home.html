@@ -1,0 +1,71 @@
+<template id="dashboard">
+  <div class="topbar">
+    <h1>My debts</h1>
+    <button type="button" class="btn primary" data-part="add">Add account</button>
+  </div>
+  <div class="card">
+    <div class="total">
+      <p class="muted">Total debt</p>
+      <button type="button" class="eye" data-part="eye">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/>
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M4 4l16 16" data-part="slash"/>
+        </svg>
+      </button>
+    </div>
+    <p class="money big" data-part="balance"></p>
+    <p class="muted" data-part="paidOf"></p>
+    <progress aria-label="Amount paid" data-part="progress"></progress>
+    <div class="facts" data-part="facts">
+      <div class="line late" data-part="overdueLine"><span>Overdue</span><span class="money" data-part="overdue"></span></div>
+      <div class="line"><span>Total due this month</span><span class="money" data-part="totalThisMonth"></span></div>
+      <div class="line"><span>Still due this month</span><span class="money" data-part="dueThisMonth"></span></div>
+      <div class="line"><span>Active accounts</span><span class="money" data-part="activeCount"></span></div>
+    </div>
+  </div>
+  <div class="empty" data-part="empty">
+    <p class="name" data-part="emptyTitle"></p>
+    <p class="muted">Tap Add account to start tracking a debt.</p>
+  </div>
+  <div data-part="dueSoon"></div>
+  <div class="actions tabs" data-part="tabs">
+    <button type="button" class="btn primary" data-part="accountsTab">Accounts</button>
+    <button type="button" class="btn primary" data-part="dueTab">Monthly due</button>
+  </div>
+  <div data-part="panel"></div>
+  <div class="stack">
+    <button type="button" class="btn" data-part="backup">Backup</button>
+  </div>
+</template>
+
+<template id="due-soon">
+  <h2 class="section">Due soon</h2>
+  <ul class="list" data-part="list"></ul>
+  <div class="empty" data-part="none"><p class="muted">Nothing is due in the next 7 days.</p></div>
+</template>
+
+<template id="account-list">
+  <div data-part="search"></div>
+  <div data-part="results"></div>
+</template>
+
+<template id="account-row">
+  <li>
+    <button type="button" class="row" data-part="open">
+      <span class="line">
+        <span class="name" data-part="name"></span>
+        <span class="money" data-part="balance"></span>
+      </span>
+      <span class="line" data-part="monthlyLine">
+        <span class="muted">Monthly amortization</span>
+        <span class="muted" data-part="monthly"></span>
+      </span>
+      <span class="line" data-part="nextLine">
+        <span data-part="next"></span>
+        <span class="muted" data-part="monthsLeft"></span>
+      </span>
+      <span class="muted" data-part="paidTotal"></span>
+    </button>
+  </li>
+</template>

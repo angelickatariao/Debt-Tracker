@@ -1,0 +1,3 @@
+/* Styles used only by account-details. */
+.note { margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; color: var(--muted); }
+summary { min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }

@@ -1,0 +1,6 @@
+/* Styles used only by bill-row. */
+.due { display: flex; align-items: center; }
+.due .row { flex: 1; min-width: 0; padding-right: 10px; }
+.pay { flex-shrink: 0; width: 96px; margin-right: 12px; text-align: center; font-size: 13px; }
+.pay .btn { width: 100%; min-height: 44px; padding: 6px; line-height: 1.2; }
+.badge { display: grid; place-items: center; min-height: 44px; border-radius: 12px; background: var(--bg); color: var(--muted); font-weight: 600; }

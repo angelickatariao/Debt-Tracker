@@ -1,0 +1,19 @@
+<!-- One bill, with its Mark as paid button beside it. -->
+<template id="bill-row">
+  <li class="due">
+    <button type="button" class="row" data-part="open">
+      <span class="line">
+        <span class="name" data-part="name"></span>
+        <span class="money" data-part="amount"></span>
+      </span>
+      <span class="line">
+        <span class="muted" data-part="due"></span>
+        <span data-part="status"></span>
+      </span>
+    </button>
+    <div class="pay">
+      <span class="badge" data-part="paid">✓ Paid</span>
+      <button type="button" class="btn" data-part="pay">Mark as paid</button>
+    </div>
+  </li>
+</template>

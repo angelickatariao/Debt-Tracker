@@ -1,0 +1,4 @@
+/* Styles used only by account-form. */
+.field textarea { font-family: inherit; resize: vertical; }
+.preview { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--bg); }
+.preview .money { font-size: 20px; }

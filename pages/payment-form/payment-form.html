@@ -1,0 +1,17 @@
+<dialog id="pay-dialog" aria-labelledby="pay-title">
+  <form id="pay-form" novalidate>
+    <h2 id="pay-title">Record a payment</h2>
+    <label class="field">Amount paid (₱)
+      <input name="amount" inputmode="decimal" autocomplete="off">
+    </label>
+    <label class="field">Date paid
+      <input name="date" type="date">
+    </label>
+    <p class="muted">Payments go to your oldest unpaid month first.</p>
+    <p class="error" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn primary">Save payment</button>
+    </div>
+  </form>
+</dialog>

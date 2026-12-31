@@ -1,0 +1,53 @@
+<template id="account-details">
+  <div class="topbar">
+    <button type="button" class="link" data-part="back">‹ My debts</button>
+    <button type="button" class="link" data-part="edit">Edit</button>
+  </div>
+  <div class="card">
+    <h1 data-part="name"></h1>
+    <p class="muted" data-part="heading"></p>
+    <p class="money big" data-part="balance"></p>
+    <p class="muted" data-part="paidOf"></p>
+    <progress aria-label="Amount paid" data-part="progress"></progress>
+    <div class="facts">
+      <div class="line"><span>Monthly amortization</span><span class="money" data-part="monthly"></span></div>
+      <div class="line"><span>Months left</span><span class="money" data-part="monthsLeft"></span></div>
+      <div class="line"><span>Final due date</span><span class="money" data-part="lastDue"></span></div>
+    </div>
+    <p class="note" data-part="note"></p>
+  </div>
+  <div class="stack" data-part="actions">
+    <button type="button" class="btn primary" data-part="payNext"></button>
+    <button type="button" class="btn" data-part="payOther">Pay a different amount</button>
+    <button type="button" class="btn" data-part="reminders">Add reminders to Calendar</button>
+    <p class="muted">Calendar reminders don’t update when you pay. If you pay early, delete that month’s event from your calendar.</p>
+  </div>
+  <h2 class="section">Payment schedule</h2>
+  <ul class="list" data-part="schedule"></ul>
+  <details data-part="history">
+    <summary data-part="historyTitle"></summary>
+    <ul class="list" data-part="payments"></ul>
+  </details>
+  <div class="stack">
+    <button type="button" class="btn danger" data-part="delete">Delete account</button>
+  </div>
+</template>
+
+<template id="schedule-row">
+  <li class="row">
+    <div class="line">
+      <span data-part="label"></span>
+      <span class="money" data-part="amount"></span>
+    </div>
+    <span data-part="status"></span>
+  </li>
+</template>
+
+<template id="payment-row">
+  <li class="row">
+    <div class="line">
+      <span><span class="money" data-part="amount"></span><br><span class="muted" data-part="date"></span></span>
+      <button type="button" class="link" data-part="remove">Remove</button>
+    </div>
+  </li>
+</template>

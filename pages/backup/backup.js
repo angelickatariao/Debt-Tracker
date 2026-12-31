@@ -1,0 +1,40 @@
+// Saving and restoring a backup file, and signing out.
+import { plural, today } from '../../shared/format.js';
+import { $ } from '../../shared/ui.js';
+import { save } from '../../shared/database.js';
+import { signOutNow } from '../../shared/auth.js';
+import { isAccount } from '../../shared/calculations.js';
+import { writeMany } from '../../shared/store.js';
+import { shareFile } from '../../shared/share-file.js';
+import { state } from '../../shared/state.js';
+
+// Runs once, after the HTML has been loaded.
+export function setupBackup() {
+  $('#export').onclick = () =>
+    shareFile('debt-backup-' + today() + '.json', 'application/json', JSON.stringify({ app: 'debt-tracker', version: 1, accounts: state.accounts }, null, 2));
+
+  $('#import').onclick = () => $('#import-file').click();
+
+  $('#import-file').onchange = async event => {
+    const file = event.target.files[0];
+    const error = $('#backup-dialog .error');
+    error.textContent = '';
+    if (!file) return;
+    let data = null;
+    try { data = JSON.parse(await file.text()); } catch { /* reported below */ }
+    event.target.value = '';
+    if (!data || data.app !== 'debt-tracker' || !Array.isArray(data.accounts) || !data.accounts.every(isAccount)) {
+      error.textContent = 'That file isn’t a Debt Tracker backup. Nothing was changed.';
+      return;
+    }
+    if (!confirm('Replace the ' + plural(state.accounts.length, 'account') + ' you have now with the ' + plural(data.accounts.length, 'account') + ' in this backup?')) return;
+    const keep = new Set(data.accounts.map(a => a.id));
+    const remove = state.accounts.map(a => a.id).filter(id => !keep.has(id));
+    if (save(() => writeMany(remove, data.accounts))) $('#backup-dialog').close();
+  };
+
+  $('#sign-out').onclick = () => {
+    $('#backup-dialog').close();
+    signOutNow();
+  };
+}

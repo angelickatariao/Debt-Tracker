@@ -9,77 +9,22 @@
   <meta name="apple-mobile-web-app-title" content="Debts">
   <meta name="theme-color" content="#e8f6ec">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="apple-touch-icon" href="Resources/icon-180.png">
+  <link rel="icon" href="Resources/icon-192.png">
+  <link rel="stylesheet" href="shared/styles.css">
+  <link rel="stylesheet" href="shared/bill-row/bill-row.css">
+  <link rel="stylesheet" href="pages/sign-in/sign-in.css">
+  <link rel="stylesheet" href="pages/home/home.css">
+  <link rel="stylesheet" href="pages/monthly-due/monthly-due.css">
+  <link rel="stylesheet" href="pages/account-details/account-details.css">
+  <link rel="stylesheet" href="pages/account-form/account-form.css">
+  <link rel="stylesheet" href="pages/payment-form/payment-form.css">
+  <link rel="stylesheet" href="pages/backup/backup.css">
 </head>
 <body>
-  <main id="app"></main>
+  <!-- Each screen's HTML is in the pages folder. -->
+  <main id="app"><div class="empty"><p class="name">Loading…</p></div></main>
 
-  <dialog id="account-dialog" aria-labelledby="account-title">
-    <form id="account-form" novalidate>
-      <h2 id="account-title">Add account</h2>
-      <label class="field">Account name
-        <input name="name" maxlength="40" autocomplete="off" placeholder="Home Credit">
-      </label>
-      <label class="field">Monthly amortization (₱)
-        <input name="monthly" inputmode="decimal" autocomplete="off" placeholder="2,500.00">
-      </label>
-      <label class="field">First payment date
-        <input name="first" type="date">
-      </label>
-      <label class="field">Months to pay
-        <input name="months" inputmode="numeric" autocomplete="off" placeholder="12">
-      </label>
-      <label class="field" id="already-field">Months already paid (optional)
-        <input name="already" inputmode="numeric" autocomplete="off" placeholder="0">
-      </label>
-      <label class="field">Notes (optional)
-        <textarea name="note" maxlength="300" rows="3" placeholder="Reference number, where to pay"></textarea>
-      </label>
-      <div class="preview" aria-live="polite">
-        <div class="line"><span>Total to be paid</span><span class="money" id="preview-total">–</span></div>
-        <div class="line muted"><span>Final due date</span><span id="preview-last">–</span></div>
-      </div>
-      <p class="error" role="alert"></p>
-      <div class="actions">
-        <button type="button" class="btn" data-close>Cancel</button>
-        <button type="submit" class="btn primary">Save account</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="pay-dialog" aria-labelledby="pay-title">
-    <form id="pay-form" novalidate>
-      <h2 id="pay-title">Record a payment</h2>
-      <label class="field">Amount paid (₱)
-        <input name="amount" inputmode="decimal" autocomplete="off">
-      </label>
-      <label class="field">Date paid
-        <input name="date" type="date">
-      </label>
-      <p class="muted">Payments go to your oldest unpaid month first.</p>
-      <p class="error" role="alert"></p>
-      <div class="actions">
-        <button type="button" class="btn" data-close>Cancel</button>
-        <button type="submit" class="btn primary">Save payment</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="backup-dialog" aria-labelledby="backup-title">
-    <h2 id="backup-title">Backup and account</h2>
-    <p class="muted">Your debts are saved to your sign-in and synced between your devices. A backup file is an extra copy.</p>
-    <div class="stack">
-      <button type="button" class="btn" id="export">Save a backup</button>
-      <button type="button" class="btn" id="import">Restore from a backup</button>
-      <input type="file" id="import-file" accept=".json,application/json" hidden>
-      <button type="button" class="btn danger" id="sign-out">Sign out</button>
-    </div>
-    <p class="error" role="alert"></p>
-    <div class="actions"><button type="button" class="btn primary" data-close>Done</button></div>
-  </dialog>
-
-  <script src="app.js"></script>
+  <script type="module" src="main.js"></script>
 </body>
 </html>

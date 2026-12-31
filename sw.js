@@ -1,10 +1,51 @@
 // Lets the app open offline. When online, it tries for the newest version first.
-const CACHE = 'debt-tracker-v2';
-// Keep this version the same as the one in app.js.
+const CACHE = 'debt-tracker-v7';
+// Keep this version the same as the one in shared/database.js.
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 const LIBRARIES = ['app', 'auth', 'firestore'].map(name => SDK + name + '.js');
 const MAX_WAIT = 3000; // milliseconds to wait for the network before using the saved copy
-const FILES =['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const FILES = [
+  './', 'index.html', 'manifest.webmanifest', 'Resources/icon-180.png', 'Resources/icon-192.png', 'Resources/icon-512.png',
+  'main.js',
+  'shared/auth.js',
+  'shared/bill-row/bill-row.css',
+  'shared/bill-row/bill-row.html',
+  'shared/bill-row/bill-row.js',
+  'shared/calculations.js',
+  'shared/database.js',
+  'shared/format.js',
+  'shared/navigation.js',
+  'shared/schedule-status.js',
+  'shared/search.js',
+  'shared/share-file.js',
+  'shared/state.js',
+  'shared/store.js',
+  'shared/styles.css',
+  'shared/ui.js',
+  'shared/views.js',
+  'pages/account-details/account-details.css',
+  'pages/account-details/account-details.html',
+  'pages/account-details/account-details.js',
+  'pages/account-details/reminders.js',
+  'pages/account-form/account-form.css',
+  'pages/account-form/account-form.html',
+  'pages/account-form/account-form.js',
+  'pages/backup/backup.css',
+  'pages/backup/backup.html',
+  'pages/backup/backup.js',
+  'pages/home/home.css',
+  'pages/home/home.html',
+  'pages/home/home.js',
+  'pages/monthly-due/monthly-due.css',
+  'pages/monthly-due/monthly-due.html',
+  'pages/monthly-due/monthly-due.js',
+  'pages/payment-form/payment-form.css',
+  'pages/payment-form/payment-form.html',
+  'pages/payment-form/payment-form.js',
+  'pages/sign-in/sign-in.css',
+  'pages/sign-in/sign-in.html',
+  'pages/sign-in/sign-in.js'
+];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...FILES, ...LIBRARIES])).then(() => self.skipWaiting()));
