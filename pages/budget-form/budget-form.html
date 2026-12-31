@@ -7,9 +7,13 @@
     <label class="field">Amount (₱)
       <input name="amount" inputmode="decimal" autocomplete="off" placeholder="2,500.00">
     </label>
-    <label class="field" id="budget-category">Category
-      <select name="category"></select>
-    </label>
+    <div class="field">
+      <label for="budget-category">Category</label>
+      <div class="with-button">
+        <select name="category" id="budget-category"></select>
+        <button type="button" class="btn" id="budget-manage">New</button>
+      </div>
+    </div>
     <label class="field">How often
       <select name="often">
         <option value="every">Every month</option>

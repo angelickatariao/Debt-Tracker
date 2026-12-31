@@ -3,6 +3,7 @@
 export const state = {
   accounts: [],
   budget: [],          // income and expenses
+  categories: null,    // own category lists, or null for the starting ones
   budgetStatus: 'loading', // then 'ready' or 'error'
   tab: 'dashboard',    // or 'debts' or 'budget'
   openId: null,        // account shown on the details screen

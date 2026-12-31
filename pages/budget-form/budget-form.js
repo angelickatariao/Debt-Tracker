@@ -1,7 +1,8 @@
 // Adding, editing and deleting one income or expense.
 import { newId, today, parseMoney, amountText } from '../../shared/format.js';
 import { $, el, moneyBox, showDialog, onSubmit } from '../../shared/ui.js';
-import { shiftMonth, CATEGORIES, categoryOf } from '../../shared/budget-calculations.js';
+import { shiftMonth, categoryList, categoryOf } from '../../shared/budget-calculations.js';
+import { openCategories, pickAfter } from '../categories/categories.js';
 import { saveItem, deleteItem, writeItems } from '../../shared/budget-store.js';
 import { ask } from '../../shared/confirm/confirm.js';
 import { state } from '../../shared/state.js';
@@ -11,6 +12,15 @@ let editing = null; // { id, kind, viewed } while the form is open; id is null w
 const monthLabel = month => new Date(month.slice(0, 4), month.slice(5) - 1, 1)
   .toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
 const findItem = id => state.budget.find(i => i.id === id);
+
+// A category that another device removed is still listed, so it isn't changed by accident.
+function fillCategories(selected) {
+  const select = $('#budget-form').elements.category;
+  const names = categoryList(state.categories, editing.kind);
+  if (!names.includes(selected)) names.unshift(selected);
+  select.replaceChildren(...names.map(c => el('option', { value: c }, c)));
+  select.value = selected;
+}
 
 function updateLabels() {
   const every = $('#budget-form').elements.often.value === 'every';
@@ -42,9 +52,7 @@ export function openBudgetForm(kind, viewed, item, draft) {
   fields.year.replaceChildren(...Array.from({ length: last - first + 1 }, (_, i) => el('option', { value: String(first + i) }, String(first + i))));
   [fields.year.value, fields.month.value] = viewed.split('-');
 
-  $('#budget-category').hidden = kind !== 'expense';
-  fields.category.replaceChildren(...CATEGORIES.map(c => el('option', { value: c }, c)));
-  fields.category.value = item ? categoryOf(item) : 'Other';
+  fillCategories(item ? categoryOf(item) : 'Other');
   const values = { ...item, ...draft };
   if (values.name) fields.name.value = values.name;
   if (values.amount) fields.amount.value = amountText(values.amount);
@@ -75,6 +83,14 @@ export function setupBudgetForm() {
   moneyBox(form.elements.amount);
   form.elements.often.onchange = updateLabels;
   $('#budget-delete').onclick = removeItem;
+  $('#budget-manage').onclick = () => openCategories(editing.kind);
+  // Coming back from the categories, the list may have changed.
+  $('#categories-dialog').addEventListener('close', () => {
+    if (!$('#budget-dialog').open) return;
+    const item = editing.id && findItem(editing.id);
+    const listed = categoryList(state.categories, editing.kind);
+    fillCategories(pickAfter(form.elements.category, listed, item ? categoryOf(item) : 'Other'));
+  });
 
   onSubmit(form, async fields => {
     const name = fields.name.value.trim();
@@ -90,7 +106,7 @@ export function setupBudgetForm() {
     const item = { id: existing ? existing.id : editing.newId || newId(), kind: editing.kind, name, amount, month, every };
     if (every && existing && existing.end && existing.end >= month) item.end = existing.end;
 
-    if (editing.kind === 'expense') item.category = fields.category.value;
+    item.category = fields.category.value;
 
     // Saving keeps the months already marked as paid.
     if (existing?.paid) item.paid = existing.paid;

@@ -71,6 +71,9 @@ dialog h2 { margin-bottom: 14px; }
 .calendar input[type="date"] { position: absolute; inset: 0; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
 .field input::placeholder { color: var(--muted); opacity: .6; }
 .field input[type="date"] { -webkit-appearance: none; appearance: none; }
+.with-button { display: flex; gap: 8px; margin-top: 4px; }
+.with-button select { flex: 1; margin-top: 0; }
+.with-button .btn { flex-shrink: 0; min-height: 46px; font-size: 16px; color: var(--text); }
 .error { color: var(--late); font-size: 14px; }
 .error:not(:empty) { margin: 12px 0; }
 .actions { display: flex; gap: 10px; margin-top: 16px; }

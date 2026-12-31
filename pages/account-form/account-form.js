@@ -1,11 +1,23 @@
 // Adding and editing an account.
 import { newId, plural, today, addMonths, money, numericDate, parseMoney, parseCount, amountText } from '../../shared/format.js';
-import { $, dateBox, moneyBox, showDialog, onSubmit } from '../../shared/ui.js';
+import { $, el, dateBox, moneyBox, showDialog, onSubmit } from '../../shared/ui.js';
 import { paid, findAccount } from '../../shared/calculations.js';
+import { categoryList, categoryOf } from '../../shared/budget-calculations.js';
+import { openCategories, pickAfter } from '../categories/categories.js';
+import { state } from '../../shared/state.js';
 import { saveAccount, updateAccount } from '../../shared/store.js';
 import { ask } from '../../shared/confirm/confirm.js';
 
 let editingId = null; // account being edited, or null when adding
+
+// A category that another device removed is still listed, so it isn't changed by accident.
+function fillCategories(selected) {
+  const select = $('#account-form').elements.category;
+  const names = categoryList(state.categories, 'debt');
+  if (!names.includes(selected)) names.unshift(selected);
+  select.replaceChildren(...names.map(c => el('option', { value: c }, c)));
+  select.value = selected;
+}
 
 export function openAccountForm(account) {
   const accountForm = $('#account-form');
@@ -21,6 +33,7 @@ export function openAccountForm(account) {
     fields.months.value = account.months;
     fields.note.value = account.note || '';
   }
+  fillCategories(account ? categoryOf(account) : 'Other');
   fields.first.sync();
   updatePreview();
   showDialog($('#account-dialog'));
@@ -41,6 +54,14 @@ export function setupAccountForm() {
   const accountForm = $('#account-form');
   accountForm.oninput = updatePreview;
   dateBox(accountForm.elements.first);
+  $('#account-manage').onclick = () => openCategories('debt');
+  // Coming back from the categories, the list may have changed.
+  $('#categories-dialog').addEventListener('close', () => {
+    if (!$('#account-dialog').open) return;
+    const account = editingId && findAccount(editingId);
+    const listed = categoryList(state.categories, 'debt');
+    fillCategories(pickAfter(accountForm.elements.category, listed, account ? categoryOf(account) : 'Other'));
+  });
   moneyBox(accountForm.elements.monthly);
   onSubmit(accountForm, async fields => {
     const name = fields.name.value.trim();
@@ -53,7 +74,7 @@ export function setupAccountForm() {
     if (!first) return 'Enter the first payment date as mm/dd/yyyy.';
     if (!months) return 'Enter the number of months to pay, from 1 to 999.';
     const note = fields.note.value.trim();
-    const details = { name, monthly, first, months, note };
+    const details = { name, monthly, first, months, note, category: fields.category.value };
     const existing = editingId && findAccount(editingId);
     if (editingId && !existing) return 'This account was deleted on another device.';
     if (existing) {

@@ -24,6 +24,6 @@ export function isAccount(a) {
   const date = s => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s);
   return !!a && typeof a.id === 'string' && typeof a.name === 'string' && amount(a.monthly) && date(a.first) &&
     Number.isInteger(a.months) && a.months >= 1 && a.months <= 999 && Array.isArray(a.payments) &&
-    (a.note == null || typeof a.note === 'string') &&
+    (a.note == null || typeof a.note === 'string') && (a.category == null || typeof a.category === 'string') &&
     a.payments.every(p => p && typeof p.id === 'string' && amount(p.amount) && date(p.date));
 }

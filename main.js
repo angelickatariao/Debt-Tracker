@@ -16,6 +16,7 @@ import { setupPaymentForm } from './pages/payment-form/payment-form.js';
 import { setupBackup } from './pages/backup/backup.js';
 import { dashboardScreen } from './pages/dashboard/dashboard.js';
 import { budgetScreen } from './pages/budget/budget.js';
+import { setupCategories } from './pages/categories/categories.js';
 import { setupBudgetForm } from './pages/budget-form/budget-form.js';
 
 let renderedOn = null; // date the screen was last drawn, or null before the first time
@@ -58,6 +59,7 @@ async function start() {
   setupPaymentForm();
   setupBackup();
   setupBudgetForm();
+  setupCategories();
   document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
   render();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
@@ -76,6 +78,7 @@ async function start() {
     if (state.stopBudget) state.stopBudget();
     state.stopBudget = null;
     state.budget = [];
+    state.categories = null;
     state.budgetStatus = 'loading';
     state.tab = 'dashboard';
     state.user = current;

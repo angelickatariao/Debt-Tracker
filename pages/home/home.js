@@ -1,6 +1,7 @@
 // The Debts screen: totals, due soon and the account list.
 import { sum, plural, today, money, formatDate } from '../../shared/format.js';
 import { el } from '../../shared/ui.js';
+import { categoryOf } from '../../shared/budget-calculations.js';
 import { view } from '../../shared/views.js';
 import { total, paid, remaining, schedule, unpaid } from '../../shared/calculations.js';
 import { searchBox, nameMatches, clearSearch } from '../../shared/search.js';
@@ -25,6 +26,7 @@ function accountRow(account) {
   const [root, part] = view('account-row');
   part.open.onclick = () => openAccount(account.id);
   part.name.textContent = account.name;
+  part.category.textContent = '· ' + categoryOf(account);
   part.balance.textContent = next.length ? money(remaining(account)) : 'Paid off';
   if (next.length) {
     part.monthly.textContent = money(account.monthly);

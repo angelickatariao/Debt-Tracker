@@ -3,6 +3,7 @@ import { sum, today, money, formatDate } from '../../shared/format.js';
 import { $, showDialog, collapsible } from '../../shared/ui.js';
 import { signOutNow } from '../../shared/auth.js';
 import { dueSoon } from '../../shared/due-soon.js';
+import { byCategory, categoryColors } from './breakdown.js';
 import { categoryCard } from './categories.js';
 import { summaryCard } from './summary.js';
 import { view } from '../../shared/views.js';
@@ -16,21 +17,21 @@ import { state, render } from '../../shared/state.js';
 // Checked to stay apart for colorblind readers. The legend names every slice too.
 const COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'];
 const OTHER = '#8a958e';
+const LEFT = '#cfe3d5'; // pale, so what is left stands apart from the categories
 
 let picked = null; // month picked in the filter, like '2027-01'; null means this month
 let dates = null;  // { from, to } when the filter shows a date range instead
 
 // Where the income of a month or date range goes.
-function incomeChart(budget) {
+function incomeChart(budget, colors) {
   return {
     title: 'Where your income goes',
     subtitle: budget.income ? '' : 'No income entered for this ' + (dates ? 'range.' : 'month.'),
     center: budget.income ? { label: 'Income', value: shown(budget.income) } : null,
     short: budget.income && budget.left < 0 ? 'Your bills are ' + (amountsHidden() ? '' : money(-budget.left) + ' ') + 'more than your income.' : '',
     slices: [
-      { label: 'Debt payments', value: budget.debt, color: COLORS[0] },
-      { label: 'Expenses', value: budget.spent, color: COLORS[1] },
-      { label: 'Left', value: Math.max(0, budget.left), color: COLORS[2] }
+      ...byCategory(budget, colors),
+      { label: 'Left', value: Math.max(0, budget.left), color: LEFT }
     ]
   };
 }
@@ -166,9 +167,10 @@ export function dashboardScreen() {
     }
     const budget = dates ? budgetBetween(state.budget, state.accounts, dates) : budgetFor(state.budget, state.accounts, month);
     // The six months end with the month picked, or the last month of the date range.
-    results.replaceChildren(chartCard(incomeChart(budget), true));
-    if (budget.expenses.length) results.append(categoryCard(budget.expenses));
-    results.append(summaryCard(dates ? dates.to.slice(0, 7) : month));
+    const colors = categoryColors();
+    results.replaceChildren(chartCard(incomeChart(budget, colors), true));
+    if (budget.expenses.length) results.append(categoryCard(budget.expenses, colors));
+    results.append(summaryCard(dates ? dates.to.slice(0, 7) : month, colors));
   };
 
   // The years of every debt payment and budget item, this year and the next.

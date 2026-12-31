@@ -9,6 +9,7 @@ const FILES = [
   'pages/backup/backup.html',
   'pages/budget/budget.html',
   'pages/budget-form/budget-form.html',
+  'pages/categories/categories.html',
   'pages/dashboard/dashboard.html',
   'shared/bill-row/bill-row.html',
   'shared/confirm/confirm.html',

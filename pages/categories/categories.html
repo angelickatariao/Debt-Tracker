@@ -1,0 +1,29 @@
+<dialog id="categories-dialog" aria-labelledby="categories-title">
+  <h2 id="categories-title">Expense categories</h2>
+  <form id="category-form" novalidate>
+    <div class="category-entry">
+      <label class="field"><span id="category-label">New category</span>
+        <input name="name" maxlength="20" autocomplete="off" placeholder="Pets">
+      </label>
+      <button type="submit" class="btn primary" id="category-save">Save</button>
+      <button type="button" class="btn" id="category-cancel">Cancel</button>
+    </div>
+    <p class="error" role="alert"></p>
+  </form>
+  <ul class="category-list" id="category-list"></ul>
+  <div class="actions"><button type="button" class="btn" data-close>Done</button></div>
+</dialog>
+
+<template id="managed-category">
+  <li class="line">
+    <span data-part="name"></span>
+    <span class="row-buttons" data-part="buttons">
+      <button type="button" class="icon" title="Edit" data-part="edit">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/></svg>
+      </button>
+      <button type="button" class="icon remove" title="Delete" data-part="remove">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>
+      </button>
+    </span>
+  </li>
+</template>

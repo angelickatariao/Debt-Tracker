@@ -15,13 +15,11 @@
 .swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
 .legend + .late:not([hidden]) { margin-top: 12px; }
 /* The six month chart. */
-.key { display: flex; gap: 16px; margin-top: 10px; font-size: 14px; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 14px; }
 .key > span { display: flex; align-items: center; gap: 6px; }
 .swatch.income { background: #6a4ce2; }
-.swatch.spending { background: #f2a600; }
 .bars { display: block; width: 100%; margin: 10px 0; }
 .bars .income { fill: #6a4ce2; }
-.bars .spending { fill: #f2a600; }
 .bars .grid { stroke: var(--line); stroke-width: 1; }
 .bars text { font-size: 10px; fill: var(--muted); }
 .bars .scale { text-anchor: end; }

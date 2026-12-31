@@ -68,7 +68,7 @@ function section(title, total, rows, nothing, still) {
 function itemRow({ item, amount, months, month }) {
   let detail = item.every ? 'Every month' : 'This month only';
   if (dates) detail = item.every ? 'Every month · ' + plural(months, 'month') : 'Once · ' + monthName(month) + ' ' + month.slice(0, 4);
-  if (item.kind === 'expense') detail = categoryOf(item) + ' · ' + detail;
+  detail = categoryOf(item) + ' · ' + detail;
   return row(item.name, detail, amount, () => openBudgetForm(item.kind, month, item));
 }
 

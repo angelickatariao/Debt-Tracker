@@ -74,5 +74,14 @@ export function budgetBetween(items, accounts, { from, to }) {
 }
 
 // What an expense can be filed under. Older expenses have none and count as Other.
-export const CATEGORIES = ['Food', 'Bills', 'Rent', 'Transport', 'Health', 'Education', 'Shopping', 'Other'];
-export const categoryOf = item => item.category || 'Other';
+export const OTHER = 'Other'; // always there, and last
+const DEFAULTS = {
+  expense: ['Food', 'Bills', 'Rent', 'Transport', 'Health', 'Education', 'Shopping'],
+  income: ['Salary', 'Business', 'Side job', 'Allowance'],
+  debt: ['Loan', 'Credit card', 'Installment']
+};
+// Where each kind's list is saved. The expense one keeps its first name.
+export const LIST_KEY = { expense: 'names', income: 'income', debt: 'debt' };
+// `saved` holds the person's own lists, or null while they use the starting ones.
+export const categoryList = (saved, kind) => [...(saved?.[LIST_KEY[kind]] || DEFAULTS[kind]).filter(n => n !== OTHER), OTHER];
+export const categoryOf = item => item.category || OTHER;

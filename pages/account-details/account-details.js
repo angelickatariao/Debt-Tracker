@@ -1,5 +1,6 @@
 // One account: balance, schedule and payments.
 import { today, money, formatDate } from '../../shared/format.js';
+import { categoryOf } from '../../shared/budget-calculations.js';
 import { view } from '../../shared/views.js';
 import { ask } from '../../shared/confirm/confirm.js';
 import { save } from '../../shared/database.js';
@@ -51,6 +52,7 @@ export function detailsScreen(account) {
   part.paidOf.textContent = money(paid(account)) + ' paid of ' + money(total(account));
   part.progress.max = total(account);
   part.progress.value = paid(account);
+  part.category.textContent = categoryOf(account);
   part.monthly.textContent = money(account.monthly);
   part.monthsLeft.textContent = rows.filter(i => i.left > 0).length + ' of ' + account.months;
   part.lastDue.textContent = formatDate(rows[rows.length - 1].due);
