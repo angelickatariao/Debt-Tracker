@@ -2,7 +2,7 @@
 
 const $ = (selector, root = document) => root.querySelector(selector);
 
-// Each account: { id, name, monthly, first, months, payments: [{ id, amount, date }] }
+// Each account: { id, name, monthly, first, months, note?, payments: [{ id, amount, date }] }
 // Amounts are whole centavos so sums are never off by a rounding error.
 let accounts = [];
 let openId = null;    // account shown on the details screen
@@ -396,6 +396,34 @@ function accountLists(active, done) {
 
 let dueStatus = 'unpaid'; // Monthly due filter: 'all', 'unpaid' or 'paid'
 
+// One bill, with its Mark as paid button beside it.
+function dueRow(i) {
+  return el('li', { class: 'due' },
+    el('button', { type: 'button', class: 'row', onclick: () => openAccount(i.account.id) },
+      el('span', { class: 'line' },
+        el('span', { class: 'name' }, i.account.name),
+        el('span', { class: 'money' }, money(i.account.monthly))),
+      el('span', { class: 'line' },
+        el('span', { class: 'muted' }, 'Due ' + numericDate(i.due)),
+        i.left ? scheduleStatus(i, i.account) : null)),
+    payControl(i));
+}
+
+// Unpaid bills that are overdue or due within the next 7 days.
+function dueSoon() {
+  const [y, m, d] = today().split('-').map(Number);
+  const end = new Date(y, m - 1, d + 7);
+  const last = iso(end.getFullYear(), end.getMonth() + 1, end.getDate());
+  const rows = accounts.flatMap(account => unpaid(account).filter(i => i.due <= last).map(i => ({ account, ...i })))
+    .sort((a, b) => a.due.localeCompare(b.due) || a.account.name.localeCompare(b.account.name));
+  return [
+    el('h2', { class: 'section' }, 'Due soon'),
+    rows.length
+      ? el('ul', { class: 'list' }, ...rows.map(dueRow))
+      : el('div', { class: 'empty' }, el('p', { class: 'muted' }, 'Nothing is due in the next 7 days.'))
+  ];
+}
+
 function monthlyDue() {
   const current = today().slice(0, 7);
   const selected = dueMonth || current;
@@ -430,15 +458,7 @@ function monthlyDue() {
         line('Total due', money(sum(rows.map(i => i.account.monthly)))),
         line('Still to pay', money(sum(rows.map(i => i.left))))),
       rows.length
-        ? el('ul', { class: 'list' }, ...rows.map(i => el('li', { class: 'due' },
-          el('button', { type: 'button', class: 'row', onclick: () => openAccount(i.account.id) },
-            el('span', { class: 'line' },
-              el('span', { class: 'name' }, i.account.name),
-              el('span', { class: 'money' }, money(i.account.monthly))),
-            el('span', { class: 'line' },
-              el('span', { class: 'muted' }, 'Due ' + numericDate(i.due)),
-              i.left ? scheduleStatus(i, i.account) : null)),
-          payControl(i))))
+        ? el('ul', { class: 'list' }, ...rows.map(dueRow))
         : el('div', { class: 'empty' }, el('p', { class: 'muted' }, problem || (search.trim() || dueStatus !== 'all' ? 'No bill matches your search or filter.' : empty))));
   };
 
@@ -529,9 +549,10 @@ function homeScreen() {
       el('p', { class: 'name' }, done.length ? 'Everything is paid off' : 'No accounts yet'),
       el('p', { class: 'muted' }, 'Tap Add account to start tracking a debt.')));
   }
+  if (active.length) screen.push(...dueSoon());
   if (accounts.length) {
     const toggle = (label, name) => {
-      const node = button(label, 'btn', () => { panel = panel === name ? null : name; search = ''; render(); });
+      const node = button(label, 'btn primary', () => { panel = panel === name ? null : name; search = ''; render(); });
       node.setAttribute('aria-expanded', panel === name);
       return node;
     };
@@ -561,7 +582,8 @@ function detailsScreen(account) {
       el('div', { class: 'facts' },
         line('Monthly amortization', money(account.monthly)),
         line('Months left', rows.filter(i => i.left > 0).length + ' of ' + account.months),
-        line('Final due date',formatDate(rows[rows.length - 1].due)))),
+        line('Final due date',formatDate(rows[rows.length - 1].due))),
+      account.note ? el('p', { class: 'note' }, account.note) : null),
     next ? el('div', { class: 'stack' },
       button('Mark ' + formatDate(next.due) + ' as paid (' + money(next.left) + ')', 'btn primary', event => {
         event.currentTarget.disabled = true; // a double tap must not pay two months
@@ -666,6 +688,7 @@ function openAccountForm(account) {
     fields.monthly.value = (account.monthly / 100).toFixed(2);
     fields.first.value = account.first;
     fields.months.value = account.months;
+    fields.note.value = account.note || '';
   }
   fields.first.sync();
   updatePreview();
@@ -694,6 +717,9 @@ onSubmit(accountForm, async fields => {
   if (!first) return 'Enter the first payment date as mm/dd/yyyy.';
   if (!months) return 'Enter the number of months to pay, from 1 to 999.';
 
+  const note = fields.note.value.trim();
+  const details = { name, monthly, first, months, note };
+
   const existing = editingId && findAccount(editingId);
   if (editingId && !existing) return 'This account was deleted on another device.';
   if (existing) {
@@ -705,14 +731,14 @@ onSubmit(accountForm, async fields => {
       if (!confirm('The new monthly amount applies to every month, including past ones. The ' + money(paid(existing)) +
         ' you’ve paid will cover ' + covers(monthly) + ' (now ' + covers(existing.monthly) + '). Save this change?')) return;
     }
-    if (updateAccount(existing.id, { name, monthly, first, months })) $('#account-dialog').close();
+    if (updateAccount(existing.id, details)) $('#account-dialog').close();
     return;
   }
   if (already === null || already > months) return 'Months already paid must be from 0 to ' + months + '.';
   // Months paid ahead of their due date are recorded as paid today, not in the future.
   const paidOn = due => due > today() ? today() : due;
   const payments = Array.from({ length: already }, (_, i) => ({ id: newId() + i, amount: monthly, date: paidOn(addMonths(first, i)) }));
-  if (saveAccount({ id: newId(), name, monthly, first, months, payments })) $('#account-dialog').close();
+  if (saveAccount({ id: newId(), ...details, payments })) $('#account-dialog').close();
 });
 
 const payForm = $('#pay-form');
@@ -785,6 +811,7 @@ function isAccount(a) {
   const date = s => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s);
   return !!a && typeof a.id === 'string' && typeof a.name === 'string' && amount(a.monthly) && date(a.first) &&
     Number.isInteger(a.months) && a.months >= 1 && a.months <= 999 && Array.isArray(a.payments) &&
+    (a.note == null || typeof a.note === 'string') &&
     a.payments.every(p => p && typeof p.id === 'string' && amount(p.amount) && date(p.date));
 }
 
